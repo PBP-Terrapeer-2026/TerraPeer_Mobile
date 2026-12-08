@@ -8,6 +8,7 @@ class CareStatusSwitch extends StatelessWidget {
   final CareStatusFilter statusFilter;
   final int todoCount;
   final int doneCount;
+  final int allCount;
   final ValueChanged<CareStatusFilter> onSelect;
 
   const CareStatusSwitch({
@@ -15,16 +16,16 @@ class CareStatusSwitch extends StatelessWidget {
     required this.statusFilter,
     required this.todoCount,
     required this.doneCount,
+    required this.allCount,
     required this.onSelect,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isDone = statusFilter == CareStatusFilter.completed;
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.line.withValues(alpha: 0.55),
+        color: const Color(0xFFEAE8D7),
         borderRadius: BorderRadius.circular(24),
       ),
       child: Row(
@@ -32,15 +33,22 @@ class CareStatusSwitch extends StatelessWidget {
           Expanded(
             child: _SegmentItem(
               label: 'To do · $todoCount',
-              selected: !isDone,
+              selected: statusFilter == CareStatusFilter.pending,
               onTap: () => onSelect(CareStatusFilter.pending),
             ),
           ),
           Expanded(
             child: _SegmentItem(
               label: 'Done · $doneCount',
-              selected: isDone,
+              selected: statusFilter == CareStatusFilter.completed,
               onTap: () => onSelect(CareStatusFilter.completed),
+            ),
+          ),
+          Expanded(
+            child: _SegmentItem(
+              label: 'All · $allCount',
+              selected: statusFilter == CareStatusFilter.all,
+              onTap: () => onSelect(CareStatusFilter.all),
             ),
           ),
         ],
@@ -66,7 +74,7 @@ class _SegmentItem extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         decoration: BoxDecoration(
           color: selected ? AppColors.surface : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
@@ -75,6 +83,8 @@ class _SegmentItem extends StatelessWidget {
         alignment: Alignment.center,
         child: Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 color: selected ? AppColors.ink : AppColors.muted,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
@@ -107,14 +117,29 @@ class CareFilterPanel extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TextField(
-              controller: searchController,
-              decoration: const InputDecoration(
-                labelText: 'Cari tugas perawatan',
-                prefixIcon: Icon(Icons.search),
-                isDense: true,
-              ),
-              onChanged: onSearchChanged,
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: searchController,
+              builder: (context, value, _) {
+                return TextField(
+                  controller: searchController,
+                  decoration: InputDecoration(
+                    labelText: 'Search care tasks',
+                    prefixIcon: const Icon(Icons.search),
+                    isDense: true,
+                    suffixIcon: value.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear search',
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: () {
+                              searchController.clear();
+                              onSearchChanged('');
+                            },
+                          ),
+                  ),
+                  onChanged: onSearchChanged,
+                );
+              },
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -124,18 +149,18 @@ class CareFilterPanel extends StatelessWidget {
               children: [
                 if (provider.plants.isNotEmpty)
                   SizedBox(
-                    width: 200,
+                    width: 170,
                     child: DropdownButtonFormField<int?>(
                       initialValue: provider.selectedPlantId,
                       isExpanded: true,
                       decoration: const InputDecoration(
-                        labelText: 'Tanaman',
+                        labelText: 'Plant',
                         isDense: true,
                       ),
                       items: [
                         const DropdownMenuItem<int?>(
                           value: null,
-                          child: Text('Semua tanaman'),
+                          child: Text('All plants'),
                         ),
                         for (final plant in provider.plants)
                           DropdownMenuItem<int?>(
@@ -150,24 +175,51 @@ class CareFilterPanel extends StatelessWidget {
                     ),
                   ),
                 SizedBox(
-                  width: 185,
+                  width: 165,
+                  child: DropdownButtonFormField<CareTimeFilter>(
+                    initialValue: provider.timeFilter,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'When',
+                      isDense: true,
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: CareTimeFilter.all,
+                        child: Text('All Dates'),
+                      ),
+                      DropdownMenuItem(
+                        value: CareTimeFilter.today,
+                        child: Text('Today'),
+                      ),
+                      DropdownMenuItem(
+                        value: CareTimeFilter.upcoming,
+                        child: Text('Upcoming'),
+                      ),
+                    ],
+                    onChanged: (value) =>
+                        provider.setTimeFilter(value ?? CareTimeFilter.all),
+                  ),
+                ),
+                SizedBox(
+                  width: 175,
                   child: DropdownButtonFormField<String>(
                     initialValue: provider.actionFilter,
                     isExpanded: true,
                     decoration: const InputDecoration(
-                      labelText: 'Tindakan',
+                      labelText: 'Action Type',
                       isDense: true,
                     ),
                     items: [
                       const DropdownMenuItem<String>(
                         value: '',
-                        child: Text('Semua jenis'),
+                        child: Text('All types'),
                       ),
                       for (final action in CareActionTypes.all)
                         DropdownMenuItem<String>(
                           value: action,
                           child: Text(
-                            action,
+                            CareActionTypes.labelOf(action),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -178,8 +230,8 @@ class CareFilterPanel extends StatelessWidget {
                 if (provider.hasActiveFilters)
                   TextButton.icon(
                     onPressed: onReset,
-                    icon: const Icon(Icons.clear),
-                    label: const Text('Reset filter'),
+                    icon: const Icon(Icons.clear, size: 18),
+                    label: const Text('Reset Filters'),
                   ),
               ],
             ),
@@ -209,14 +261,17 @@ class CareTipCard extends StatelessWidget {
             Text(
               'Tip',
               style: textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppColors.ink,
               ),
             ),
             const SizedBox(height: 4),
             Text(
-              'Ketuk lingkaran untuk menyelesaikan tugas. Tahan lama tugas untuk menunda ke besok, atau ketuk kartu untuk edit dan hapus.',
-              style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
+              'Tap the circle to complete. Long-press a task to snooze it to tomorrow, or tap to edit or delete.',
+              style: textTheme.bodySmall?.copyWith(
+                color: AppColors.muted,
+                fontWeight: FontWeight.w400,
+              ),
             ),
           ],
         ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/care_plant.dart';
 import '../../domain/entities/care_weather.dart';
+import 'care_formatters.dart';
 
 class CareWeatherCard extends StatelessWidget {
   final CarePlant plant;
@@ -38,7 +39,7 @@ class CareWeatherCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final space = weather?.space;
 
-    final Color bannerBackground = Color.alphaBlend(
+    final Color neutralBanner = Color.alphaBlend(
       colors.primary.withValues(alpha: 0.08),
       AppColors.surface,
     );
@@ -47,7 +48,7 @@ class CareWeatherCard extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: bannerBackground,
+          color: neutralBanner,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
@@ -58,9 +59,11 @@ class CareWeatherCard extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
             const SizedBox(width: 12),
-            Text(
-              'Memuat prakiraan cuaca ${plant.name}...',
-              style: textTheme.bodySmall?.copyWith(color: AppColors.ink),
+            Expanded(
+              child: Text(
+                'Loading weather forecast for ${plant.name}...',
+                style: textTheme.bodySmall?.copyWith(color: AppColors.ink),
+              ),
             ),
           ],
         ),
@@ -86,7 +89,7 @@ class CareWeatherCard extends StatelessWidget {
             ),
             TextButton(
               onPressed: onRetry,
-              child: const Text('Coba lagi'),
+              child: const Text('Try again'),
             ),
           ],
         ),
@@ -100,7 +103,7 @@ class CareWeatherCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: bannerBackground,
+            color: neutralBanner,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.line),
           ),
@@ -115,15 +118,15 @@ class CareWeatherCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   spaces.isEmpty
-                      ? 'Belum ada lokasi cuaca (${plant.name}). Buat ruang tanam di Garden Setup.'
-                      : 'Atur lokasi cuaca untuk ${plant.name} agar prakiraan harian tampil.',
+                      ? 'No weather location set (${plant.name}). Create a growing space in Garden Setup.'
+                      : 'Set a weather location for ${plant.name} to see the daily forecast.',
                   style: textTheme.bodySmall?.copyWith(color: AppColors.ink),
                 ),
               ),
               if (spaces.isNotEmpty) ...[
                 const SizedBox(width: 8),
                 Text(
-                  'Atur',
+                  'Set',
                   style: textTheme.labelMedium?.copyWith(
                     color: colors.primary,
                     fontWeight: FontWeight.w600,
@@ -138,16 +141,12 @@ class CareWeatherCard extends StatelessWidget {
 
     final CareWeatherDay? day = _matchingDay(weather!.days);
     final bool rainy = (day?.rain ?? 0) >= 50;
-    final String headline = day == null
-        ? '${space.name} (${space.locationLabel}).'
+    final palette = _WeatherPalette.from(day, DateTime.now());
+    final String summaryText = day == null
+        ? '${space.name} (${space.locationLabel}) · Tap for details.'
         : (rainy
-            ? 'Peluang hujan ${day.rain}%. '
-            : '${day.label} · ${day.low ?? '-'}°–${day.high ?? '-'}°C. ');
-    final String detailText = day == null
-        ? 'Ketuk untuk lihat detail lokasi.'
-        : (rainy
-            ? 'Penyiraman luar ruangan untuk ${plant.name} mungkin belum diperlukan.'
-            : '${space.name} · Peluang hujan ${day.rain ?? 0}%.');
+            ? 'Rain ${day.rain}% · Outdoor watering may not be needed.'
+            : '${day.label} · ${day.low ?? '-'}°–${day.high ?? '-'}°C · ${space.name} · Rain ${day.rain ?? 0}%');
 
     return InkWell(
       borderRadius: BorderRadius.circular(16),
@@ -155,39 +154,49 @@ class CareWeatherCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: bannerBackground,
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: palette.colors,
+          ),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: colors.primary.withValues(alpha: 0.14)),
+          border: Border.all(color: palette.border),
         ),
         child: Row(
           children: [
-            Icon(
-              day == null
-                  ? Icons.wb_cloudy_outlined
-                  : _iconFor(day.icon),
-              size: 20,
-              color: AppColors.ink,
-            ),
+            Icon(palette.icon, size: 20, color: palette.iconColor),
             const SizedBox(width: 12),
             Expanded(
-              child: Text.rich(
-                TextSpan(
-                  style: textTheme.bodySmall?.copyWith(
-                    color: AppColors.ink,
-                    height: 1.35,
-                  ),
-                  children: [
-                    TextSpan(
-                      text: headline,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Weather Forecast · ${plant.name}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelLarge?.copyWith(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w600,
                     ),
-                    TextSpan(text: detailText),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    summaryText,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: const Color(0xFF415B52),
+                      fontWeight: FontWeight.w400,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: 6),
-            const Icon(Icons.chevron_right, size: 18, color: AppColors.muted),
+            const Icon(
+              Icons.chevron_right,
+              size: 18,
+              color: Color(0xFF415B52),
+            ),
           ],
         ),
       ),
@@ -198,9 +207,7 @@ class CareWeatherCard extends StatelessWidget {
     if (days.isEmpty) return null;
     if (selectedDate != null) {
       for (final d in days) {
-        if (d.date.year == selectedDate!.year &&
-            d.date.month == selectedDate!.month &&
-            d.date.day == selectedDate!.day) {
+        if (isSameCareDay(d.date, selectedDate!)) {
           return d;
         }
       }
@@ -232,7 +239,7 @@ class CareWeatherCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Prakiraan Cuaca · ${plant.name}',
+                            'Weather Forecast · ${plant.name}',
                             style: textTheme.titleLarge,
                           ),
                           const SizedBox(height: 2),
@@ -250,14 +257,14 @@ class CareWeatherCard extends StatelessWidget {
                         _openSpacePicker(context, currentSpace.id);
                       },
                       icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
-                      label: const Text('Ubah lokasi'),
+                      label: const Text('Change location'),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
                 if (weather!.days.isEmpty)
                   Text(
-                    'Data prakiraan belum tersedia.',
+                    'Forecast data is not available yet.',
                     style:
                         textTheme.bodyMedium?.copyWith(color: AppColors.muted),
                   )
@@ -294,14 +301,14 @@ class CareWeatherCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Lokasi Cuaca untuk ${plant.name}',
+                  'Weather Location for ${plant.name}',
                   style: Theme.of(sheetContext).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),
                 if (currentSpaceId != null)
                   ListTile(
                     leading: const Icon(Icons.location_off_outlined),
-                    title: const Text('Kosongkan lokasi'),
+                    title: const Text('Clear location'),
                     onTap: () => Navigator.pop(sheetContext, -1),
                   ),
                 for (final s in spaces)
@@ -343,6 +350,61 @@ class CareWeatherCard extends StatelessWidget {
   }
 }
 
+class _WeatherPalette {
+  final List<Color> colors;
+  final Color border;
+  final IconData icon;
+  final Color iconColor;
+
+  const _WeatherPalette({
+    required this.colors,
+    required this.border,
+    required this.icon,
+    required this.iconColor,
+  });
+
+  factory _WeatherPalette.from(CareWeatherDay? day, DateTime now) {
+    final bool isRain =
+        day != null && (day.icon == 'rain' || (day.rain ?? 0) >= 50);
+    if (isRain) {
+      return const _WeatherPalette(
+        colors: [Color(0xFFD8E7F2), Color(0xFFEFF5FA)],
+        border: Color(0xFFCBDCE8),
+        icon: Icons.umbrella_outlined,
+        iconColor: AppColors.ink,
+      );
+    }
+
+    if (day != null && day.icon == 'sun') {
+      final bool isNight =
+          isSameCareDay(day.date, now) && (now.hour < 6 || now.hour >= 18);
+      if (isNight) {
+        return const _WeatherPalette(
+          colors: [Color(0xFFD2E0F0), Color(0xFFF2F6FB)],
+          border: Color(0xFFC6D4E5),
+          icon: Icons.nightlight_outlined,
+          iconColor: AppColors.ink,
+        );
+      }
+      return const _WeatherPalette(
+        colors: [Color(0xFFDAEBF7), Color(0xFFEEF4E8), Color(0xFFFBF0CF)],
+        border: Color(0xFFD9E0C8),
+        icon: Icons.wb_sunny_outlined,
+        iconColor: AppColors.warn,
+      );
+    }
+
+    return _WeatherPalette(
+      colors: const [Color(0xFFE2E7E9), Color(0xFFF8F7F2)],
+      border: const Color(0xFFD5DBD8),
+      icon: day?.icon == 'cloudsun'
+          ? Icons.wb_cloudy_outlined
+          : Icons.cloud_outlined,
+      iconColor: const Color(0xFF3D524A),
+    );
+  }
+}
+
 class _ForecastDayChip extends StatelessWidget {
   final CareWeatherDay day;
 
@@ -372,7 +434,7 @@ class _ForecastDayChip extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  _shortDate(day.date),
+                  formatCareShortDate(day.date),
                   style: textTheme.labelMedium
                       ?.copyWith(fontWeight: FontWeight.w600),
                 ),
@@ -393,7 +455,7 @@ class _ForecastDayChip extends StatelessWidget {
           ),
           if (day.rain != null)
             Text(
-              'Hujan ${day.rain}%${day.mm != null ? ' (${day.mm} mm)' : ''}',
+              'Rain ${day.rain}%${day.mm != null ? ' (${day.mm} mm)' : ''}',
               style: textTheme.labelSmall?.copyWith(color: AppColors.muted),
             ),
         ],
@@ -410,23 +472,5 @@ class _ForecastDayChip extends StatelessWidget {
       default:
         return AppColors.muted;
     }
-  }
-
-  static String _shortDate(DateTime date) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'Mei',
-      'Jun',
-      'Jul',
-      'Agu',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Des',
-    ];
-    return '${date.day} ${months[date.month - 1]}';
   }
 }

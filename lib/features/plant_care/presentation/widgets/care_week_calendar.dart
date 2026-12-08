@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import 'care_formatters.dart';
 
 class CareWeekCalendarStrip extends StatelessWidget {
   final int weekOffset;
@@ -36,7 +37,7 @@ class CareWeekCalendarStrip extends StatelessWidget {
     return Row(
       children: [
         IconButton(
-          tooltip: 'Pekan sebelumnya',
+          tooltip: 'Previous week',
           visualDensity: VisualDensity.compact,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints.tightFor(width: 28, height: 48),
@@ -53,9 +54,9 @@ class CareWeekCalendarStrip extends StatelessWidget {
                   _DayPill(
                     weekdayLabel: shortDays[days[i].weekday - 1],
                     day: days[i],
-                    isToday: _sameDay(days[i], today),
+                    isToday: isSameCareDay(days[i], today),
                     isSelected: selectedDate != null &&
-                        _sameDay(days[i], selectedDate!),
+                        isSameCareDay(days[i], selectedDate!),
                     hasPending: pendingCountForDate(days[i]) > 0,
                     onTap: () => onSelectDate(days[i]),
                   ),
@@ -65,7 +66,7 @@ class CareWeekCalendarStrip extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: 'Pekan berikutnya',
+          tooltip: 'Next week',
           visualDensity: VisualDensity.compact,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints.tightFor(width: 28, height: 48),
@@ -76,9 +77,6 @@ class CareWeekCalendarStrip extends StatelessWidget {
       ],
     );
   }
-
-  static bool _sameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
 }
 
 class _DayPill extends StatelessWidget {
@@ -104,7 +102,7 @@ class _DayPill extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final Color bg = isSelected
         ? colors.primary
-        : AppColors.surface.withValues(alpha: 0.75);
+        : const Color(0xFFECEAD8);
     final Color fg = isSelected ? colors.onPrimary : AppColors.ink;
     final Color subFg = isSelected
         ? colors.onPrimary.withValues(alpha: 0.85)
@@ -119,26 +117,28 @@ class _DayPill extends StatelessWidget {
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isSelected
-                ? colors.primary
-                : (isToday ? colors.primary : AppColors.line),
-            width: isToday && !isSelected ? 1.5 : 1,
-          ),
+          border: isToday && !isSelected
+              ? Border.all(color: colors.primary, width: 1.4)
+              : null,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               weekdayLabel,
-              style: textTheme.labelSmall?.copyWith(color: subFg),
+              style: textTheme.labelSmall?.copyWith(
+                color: subFg,
+                fontWeight: FontWeight.w400,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
               '${day.day}',
-              style: textTheme.titleSmall?.copyWith(
+              style: textTheme.headlineSmall?.copyWith(
+                fontSize: 16,
+                height: 1.2,
                 color: fg,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 3),
