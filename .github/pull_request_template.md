@@ -16,7 +16,8 @@
 <!-- Langkah untuk mencoba perubahan ini. -->
 
 ## Screenshot
-
+- Garden Plannning
+![alt text](../doc/garden-planning.png)
 <!-- Wajib untuk perubahan tampilan. -->
 
 ## Checklist
