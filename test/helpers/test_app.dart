@@ -22,7 +22,10 @@ class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({this.stored});
 
   @override
-  Future<Session> login({required String username, required String password}) async {
+  Future<Session> login({
+    required String username,
+    required String password,
+  }) async {
     loginCalls++;
     if (username != validUsername || password != validPassword) {
       throw const ApiException(
@@ -51,20 +54,26 @@ Future<AuthProvider> pumpTerraPeer(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
-  final repo = repository ??
+  final repo =
+      repository ??
       FakeAuthRepository(
         stored: loggedIn
-            ? const Session(username: FakeAuthRepository.validUsername, token: 'test-token')
+            ? const Session(
+                username: FakeAuthRepository.validUsername,
+                token: 'test-token',
+              )
             : null,
       );
   final auth = AuthProvider(repo);
   await auth.restore();
 
-  await tester.pumpWidget(TerraPeerApp(
-    apiClient: ApiClient(tokenStorage: InMemoryTokenStorage()),
-    auth: auth,
-    useGoogleFonts: false,
-  ));
+  await tester.pumpWidget(
+    TerraPeerApp(
+      apiClient: ApiClient(tokenStorage: InMemoryTokenStorage()),
+      auth: auth,
+      useGoogleFonts: false,
+    ),
+  );
   await tester.pumpAndSettle();
   return auth;
 }
