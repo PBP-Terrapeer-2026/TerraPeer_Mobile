@@ -19,17 +19,14 @@ void main() {
 
     for (final d in moduleDestinations) {
       await tester.tap(find.byTooltip('Open navigation menu'));
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
           of: find.byType(NavigationDrawer),
           matching: find.text(d.label),
         ),
       );
-      // Garden Planning can show an indeterminate progress indicator while
-      // its API request is pending, so wait for the route transition without
-      // requiring every animation in the page to settle.
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
 
       expect(find.widgetWithText(AppBar, d.label), findsOneWidget);
       expect(find.byType(NavigationDrawer), findsNothing);
