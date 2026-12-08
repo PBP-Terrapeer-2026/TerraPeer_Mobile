@@ -148,20 +148,14 @@ class CareWeatherCard extends StatelessWidget {
             ? 'Peluang hujan ${day.rain}% · Penyiraman luar mungkin belum perlu.'
             : '${day.label} · ${day.low ?? '-'}°–${day.high ?? '-'}°C · ${space.name} · Hujan ${day.rain ?? 0}%');
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () => _openForecastSheet(context, space),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: palette.colors,
-          ),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: palette.border),
-        ),
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 240),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      child: _HoverableWeatherBanner(
+        key: ValueKey('${weather?.state}-${day?.icon}-${day?.rain}-${plant.id}'),
+        palette: palette,
+        onTap: () => _openForecastSheet(context, space),
         child: Row(
           children: [
             Icon(palette.icon, size: 20, color: palette.iconColor),
@@ -347,6 +341,76 @@ class CareWeatherCard extends StatelessWidget {
       default:
         return Icons.cloud_outlined;
     }
+  }
+}
+
+class _HoverableWeatherBanner extends StatefulWidget {
+  final _WeatherPalette palette;
+  final VoidCallback onTap;
+  final Widget child;
+
+  const _HoverableWeatherBanner({
+    super.key,
+    required this.palette,
+    required this.onTap,
+    required this.child,
+  });
+
+  @override
+  State<_HoverableWeatherBanner> createState() =>
+      _HoverableWeatherBannerState();
+}
+
+class _HoverableWeatherBannerState extends State<_HoverableWeatherBanner> {
+  bool _hovered = false;
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = _pressed ? 0.985 : (_hovered ? 1.01 : 1.0);
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedScale(
+        scale: scale,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onHighlightChanged: (active) => setState(() => _pressed = active),
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: widget.palette.colors,
+              ),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: _hovered
+                    ? AppColors.primary.withValues(alpha: 0.35)
+                    : widget.palette.border,
+              ),
+              boxShadow: _hovered
+                  ? [
+                      BoxShadow(
+                        color: AppColors.ink.withValues(alpha: 0.08),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : const [],
+            ),
+            child: widget.child,
+          ),
+        ),
+      ),
+    );
   }
 }
 

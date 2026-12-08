@@ -57,7 +57,7 @@ class CareStatusSwitch extends StatelessWidget {
   }
 }
 
-class _SegmentItem extends StatelessWidget {
+class _SegmentItem extends StatefulWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -69,26 +69,55 @@ class _SegmentItem extends StatelessWidget {
   });
 
   @override
+  State<_SegmentItem> createState() => _SegmentItemState();
+}
+
+class _SegmentItemState extends State<_SegmentItem> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          border: selected ? Border.all(color: AppColors.line) : null,
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: selected ? AppColors.ink : AppColors.muted,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              ),
+    final Color bg = widget.selected
+        ? AppColors.surface
+        : (_hovered
+            ? AppColors.surface.withValues(alpha: 0.45)
+            : Colors.transparent);
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(20),
+            border: widget.selected ? Border.all(color: AppColors.line) : null,
+            boxShadow: widget.selected
+                ? [
+                    BoxShadow(
+                      color: AppColors.ink.withValues(alpha: 0.06),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
+                    ),
+                  ]
+                : const [],
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            widget.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: widget.selected ? AppColors.ink : AppColors.muted,
+                  fontWeight:
+                      widget.selected ? FontWeight.w600 : FontWeight.w500,
+                ),
+          ),
         ),
       ),
     );
