@@ -93,7 +93,7 @@ class CareTaskRemoteDataSource {
         ? decoded
         : (decoded is Map<String, dynamic> ? decoded['results'] : null);
     if (records is! List) {
-      throw const ApiException(message: 'Format respons API tidak valid.');
+      throw const ApiException(message: 'Invalid API response format.');
     }
     return records
         .whereType<Map>()
@@ -104,6 +104,6 @@ class CareTaskRemoteDataSource {
   Map<String, dynamic> _expectMap(dynamic decoded) {
     if (decoded is Map<String, dynamic>) return decoded;
     if (decoded is Map) return Map<String, dynamic>.from(decoded);
-    throw const ApiException(message: 'Format respons API tidak valid.');
+    throw const ApiException(message: 'Invalid API response format.');
   }
 }

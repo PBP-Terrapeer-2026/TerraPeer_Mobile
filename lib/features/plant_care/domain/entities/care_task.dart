@@ -17,11 +17,19 @@ class CareActionTypes {
   ];
 
   static const Map<String, String> labels = {
-    watering: 'Penyiraman (Watering)',
-    fertilizing: 'Pemupukan (Fertilizing)',
-    pruning: 'Pemangkasan (Pruning)',
-    inspection: 'Inspeksi (Inspection)',
-    repotting: 'Ganti Pot (Repotting)',
+    watering: 'Watering',
+    fertilizing: 'Fertilizing',
+    pruning: 'Pruning',
+    inspection: 'Inspection',
+    repotting: 'Repotting',
+  };
+
+  static const Map<String, String> shortDescriptions = {
+    watering: 'Soil & water',
+    fertilizing: 'Nutrients',
+    pruning: 'Pinch, trim',
+    inspection: 'Pests, spots',
+    repotting: 'Pot & soil',
   };
 
   /// Default titles matching `plant_care/forms.py` (`TITLES`).
@@ -34,6 +42,9 @@ class CareActionTypes {
   };
 
   static String labelOf(String actionType) => labels[actionType] ?? actionType;
+
+  static String descriptionOf(String actionType) =>
+      shortDescriptions[actionType] ?? '';
 
   static String defaultTitleOf(String actionType) =>
       defaultTitles[actionType] ?? '';
