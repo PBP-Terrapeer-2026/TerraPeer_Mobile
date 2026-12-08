@@ -68,12 +68,15 @@ class JournalEvaluation {
         .toList();
 
     final total = monthEntries.length;
-    final harvests =
-        monthEntries.where((e) => e.entryType == JournalEntryType.harvest).length;
-    final problems =
-        monthEntries.where((e) => e.entryType == JournalEntryType.issue).length;
-    final growth =
-        monthEntries.where((e) => e.entryType == JournalEntryType.growth).length;
+    final harvests = monthEntries
+        .where((e) => e.entryType == JournalEntryType.harvest)
+        .length;
+    final problems = monthEntries
+        .where((e) => e.entryType == JournalEntryType.issue)
+        .length;
+    final growth = monthEntries
+        .where((e) => e.entryType == JournalEntryType.growth)
+        .length;
     final flowering = monthEntries
         .where((e) => e.entryType == JournalEntryType.flowering)
         .length;
@@ -86,17 +89,18 @@ class JournalEvaluation {
       if (entry.entryType == JournalEntryType.issue) acc.issues += 1;
     }
 
-    final plantSummary = byPlant.entries
-        .map(
-          (e) => JournalPlantSummary(
-            plantName: e.key,
-            entryCount: e.value.total,
-            harvestCount: e.value.harvests,
-            issueCount: e.value.issues,
-          ),
-        )
-        .toList()
-      ..sort((a, b) => a.plantName.compareTo(b.plantName));
+    final plantSummary =
+        byPlant.entries
+            .map(
+              (e) => JournalPlantSummary(
+                plantName: e.key,
+                entryCount: e.value.total,
+                harvestCount: e.value.harvests,
+                issueCount: e.value.issues,
+              ),
+            )
+            .toList()
+          ..sort((a, b) => a.plantName.compareTo(b.plantName));
 
     final firstDay = DateTime(monthStart.year, monthStart.month, 1);
     final daysInMonth = DateTime(monthStart.year, monthStart.month + 1, 0).day;
@@ -113,7 +117,9 @@ class JournalEvaluation {
         JournalWeekActivity(
           label: 'Week ${i + 1}',
           count: counts[i],
-          barPercent: maxCount == 0 ? 0 : ((counts[i] / maxCount) * 100).round(),
+          barPercent: maxCount == 0
+              ? 0
+              : ((counts[i] / maxCount) * 100).round(),
         ),
     ];
 
@@ -122,16 +128,15 @@ class JournalEvaluation {
       if (growth > 0 || flowering > 0)
         'You recorded $growth growth and $flowering flowering entries.',
       if (harvests > 0) 'You recorded $harvests harvest entries.',
-      if (total == 0) 'No journal activity has been recorded for this month yet.',
+      if (total == 0)
+        'No journal activity has been recorded for this month yet.',
     ];
 
     final suggestions = <String>[
       if (problems > 0)
         'Review the $problems problem entries and record any changes in plant condition.',
-      if (harvests > 0)
-        'Continue recording harvest quantities and units to compare future harvests.',
-      if (problems == 0 && harvests == 0)
-        'Record growth, flowering, harvests, or problems you observe during the next month.',
+      if (harvests > 0) 'Continue recording harvest quantities and units to compare future harvests.',
+      if (problems == 0 && harvests == 0) 'Record growth, flowering, harvests, or problems you observe during the next month.',
     ];
 
     const months = [

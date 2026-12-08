@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terrapeer_mobile/core/router/app_destinations.dart';
+import 'package:terrapeer_mobile/core/router/app_routes.dart';
+import 'package:terrapeer_mobile/features/garden_journal/presentation/pages/garden_journal_page.dart';
 
 import 'helpers/test_app.dart';
 
@@ -20,14 +22,23 @@ void main() {
     for (final d in moduleDestinations) {
       await tester.tap(find.byTooltip('Open navigation menu'));
       await tester.pumpAndSettle();
-      await tester.tap(find.descendant(
-        of: find.byType(NavigationDrawer),
-        matching: find.text(d.label),
-      ));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationDrawer),
+          matching: find.text(d.label),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(AppBar, d.label), findsOneWidget);
-      expect(find.text('Halaman ${d.label} sedang dikembangkan.'), findsOneWidget);
+      if (d.path == AppRoutes.gardenJournal) {
+        expect(find.byType(GardenJournalPage), findsOneWidget);
+      } else {
+        expect(
+          find.text('Halaman ${d.label} sedang dikembangkan.'),
+          findsOneWidget,
+        );
+      }
     }
   });
 
@@ -46,12 +57,17 @@ void main() {
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byTooltip('Open navigation menu'), findsNothing);
 
-    await tester.tap(find.descendant(
-      of: find.byType(NavigationRail),
-      matching: find.text('Plant Care'),
-    ));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.text('Plant Care'),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.text('Halaman Plant Care sedang dikembangkan.'), findsOneWidget);
+    expect(
+      find.text('Halaman Plant Care sedang dikembangkan.'),
+      findsOneWidget,
+    );
   });
 }

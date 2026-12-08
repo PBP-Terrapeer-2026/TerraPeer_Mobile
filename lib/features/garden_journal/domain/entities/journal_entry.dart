@@ -111,7 +111,9 @@ class JournalEntry {
     if (harvestQuantity == null) return '';
     final qty = harvestQuantity! % 1 == 0
         ? harvestQuantity!.toInt().toString()
-        : harvestQuantity!.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+        : harvestQuantity!
+              .toStringAsFixed(2)
+              .replaceFirst(RegExp(r'\.?0+$'), '');
     return harvestUnit.trim().isEmpty ? qty : '$qty ${harvestUnit.trim()}';
   }
 }

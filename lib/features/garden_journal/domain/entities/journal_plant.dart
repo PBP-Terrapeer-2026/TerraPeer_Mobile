@@ -21,7 +21,8 @@ class JournalPlant {
   }
 
   String get subtitle {
-    final locationOrSpecies = (spaceName != null && spaceName!.trim().isNotEmpty)
+    final locationOrSpecies =
+        (spaceName != null && spaceName!.trim().isNotEmpty)
         ? spaceName!.trim()
         : speciesName.trim();
     if (locationOrSpecies.isEmpty) return stageLabel;
