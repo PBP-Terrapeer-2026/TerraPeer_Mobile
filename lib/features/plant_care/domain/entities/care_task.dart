@@ -17,28 +17,28 @@ class CareActionTypes {
   ];
 
   static const Map<String, String> labels = {
-    watering: 'Watering',
-    fertilizing: 'Fertilizing',
-    pruning: 'Pruning',
-    inspection: 'Inspection',
-    repotting: 'Repotting',
+    watering: 'Penyiraman',
+    fertilizing: 'Pemupukan',
+    pruning: 'Pemangkasan',
+    inspection: 'Inspeksi',
+    repotting: 'Ganti Pot',
   };
 
   static const Map<String, String> shortDescriptions = {
-    watering: 'Soil & water',
-    fertilizing: 'Nutrients',
-    pruning: 'Pinch, trim',
-    inspection: 'Pests, spots',
-    repotting: 'Pot & soil',
+    watering: 'Tanah & air',
+    fertilizing: 'Nutrisi',
+    pruning: 'Potong ranting',
+    inspection: 'Cek daun/hama',
+    repotting: 'Pot & media',
   };
 
   /// Default titles matching `plant_care/forms.py` (`TITLES`).
   static const Map<String, String> defaultTitles = {
-    watering: 'Check soil moisture',
-    fertilizing: 'Feed with diluted fertilizer',
-    pruning: 'Trim yellow leaves',
-    inspection: 'Check leaf condition',
-    repotting: 'Move to a larger pot',
+    watering: 'Cek kelembapan tanah',
+    fertilizing: 'Beri pupuk cair',
+    pruning: 'Pangkas daun kuning',
+    inspection: 'Cek kondisi daun',
+    repotting: 'Pindahkan ke pot lebih besar',
   };
 
   static String labelOf(String actionType) => labels[actionType] ?? actionType;

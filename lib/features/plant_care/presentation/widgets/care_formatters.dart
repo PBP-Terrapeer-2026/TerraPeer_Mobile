@@ -12,49 +12,49 @@ const List<String> _shortMonths = [
   'Feb',
   'Mar',
   'Apr',
-  'May',
+  'Mei',
   'Jun',
   'Jul',
-  'Aug',
+  'Agu',
   'Sep',
-  'Oct',
+  'Okt',
   'Nov',
-  'Dec',
+  'Des',
 ];
 
 const List<String> _fullMonths = [
-  'January',
-  'February',
-  'March',
+  'Januari',
+  'Februari',
+  'Maret',
   'April',
-  'May',
-  'June',
-  'July',
-  'August',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
   'September',
-  'October',
+  'Oktober',
   'November',
-  'December',
+  'Desember',
 ];
 
 const List<String> _shortWeekdays = [
-  'Mon',
-  'Tue',
-  'Wed',
-  'Thu',
-  'Fri',
-  'Sat',
-  'Sun',
+  'Sen',
+  'Sel',
+  'Rab',
+  'Kam',
+  'Jum',
+  'Sab',
+  'Min',
 ];
 
 const List<String> _fullWeekdays = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
+  'Senin',
+  'Selasa',
+  'Rabu',
+  'Kamis',
+  'Jumat',
+  'Sabtu',
+  'Minggu',
 ];
 
 String formatCareDate(DateTime date) =>
@@ -68,6 +68,9 @@ String formatCareShortHeading(DateTime date) =>
 
 String formatCareFullDate(DateTime date) =>
     '${_fullWeekdays[date.weekday - 1]}, ${date.day} ${_fullMonths[date.month - 1]}';
+
+String formatCareEyebrowDate(DateTime date) =>
+    formatCareFullDate(date).toUpperCase();
 
 String formatCareTimestamp(DateTime dt) {
   final local = dt.toLocal();

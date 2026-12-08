@@ -32,12 +32,12 @@ class CareWeekCalendarStrip extends StatelessWidget {
       for (var i = 0; i < 7; i++) monday.add(Duration(days: i)),
     ];
 
-    const shortDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const shortDays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
     return Row(
       children: [
         IconButton(
-          tooltip: 'Previous week',
+          tooltip: 'Pekan sebelumnya',
           visualDensity: VisualDensity.compact,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints.tightFor(width: 28, height: 48),
@@ -66,7 +66,7 @@ class CareWeekCalendarStrip extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: 'Next week',
+          tooltip: 'Pekan berikutnya',
           visualDensity: VisualDensity.compact,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints.tightFor(width: 28, height: 48),

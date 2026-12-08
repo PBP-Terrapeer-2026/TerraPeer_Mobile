@@ -117,7 +117,7 @@ class PlantCareProvider extends ChangeNotifier {
     for (final plant in _plants) {
       if (plant.id == task.plantId) return plant.name;
     }
-    return 'Plant #${task.plantId}';
+    return 'Tanaman #${task.plantId}';
   }
 
   String plantSpeciesFor(CareTask task) {
@@ -259,7 +259,7 @@ class PlantCareProvider extends ChangeNotifier {
       _isLoading = false;
       _notify();
     } catch (_) {
-      _errorMessage = 'Failed to load care tasks. Please check your connection.';
+      _errorMessage = 'Gagal memuat tugas perawatan. Periksa koneksi internet.';
       _isLoading = false;
       _notify();
     }
@@ -295,7 +295,7 @@ class PlantCareProvider extends ChangeNotifier {
       }
     } catch (_) {
       if (_disposed) return;
-      _weatherError = 'Weather forecast is temporarily unavailable.';
+      _weatherError = 'Prakiraan cuaca sementara tidak tersedia.';
     } finally {
       _isLoadingWeather = false;
       _notify();

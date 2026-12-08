@@ -32,21 +32,21 @@ class CareStatusSwitch extends StatelessWidget {
         children: [
           Expanded(
             child: _SegmentItem(
-              label: 'To do · $todoCount',
+              label: 'Belum · $todoCount',
               selected: statusFilter == CareStatusFilter.pending,
               onTap: () => onSelect(CareStatusFilter.pending),
             ),
           ),
           Expanded(
             child: _SegmentItem(
-              label: 'Done · $doneCount',
+              label: 'Selesai · $doneCount',
               selected: statusFilter == CareStatusFilter.completed,
               onTap: () => onSelect(CareStatusFilter.completed),
             ),
           ),
           Expanded(
             child: _SegmentItem(
-              label: 'All · $allCount',
+              label: 'Semua · $allCount',
               selected: statusFilter == CareStatusFilter.all,
               onTap: () => onSelect(CareStatusFilter.all),
             ),
@@ -123,13 +123,28 @@ class CareFilterPanel extends StatelessWidget {
                 return TextField(
                   controller: searchController,
                   decoration: InputDecoration(
-                    labelText: 'Search care tasks',
+                    hintText: 'Cari tugas perawatan...',
                     prefixIcon: const Icon(Icons.search),
                     isDense: true,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(28),
+                      borderSide: const BorderSide(color: AppColors.line),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(28),
+                      borderSide: const BorderSide(color: AppColors.line),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(28),
+                      borderSide: const BorderSide(
+                        color: AppColors.primary,
+                        width: 1.6,
+                      ),
+                    ),
                     suffixIcon: value.text.isEmpty
                         ? null
                         : IconButton(
-                            tooltip: 'Clear search',
+                            tooltip: 'Hapus pencarian',
                             icon: const Icon(Icons.close, size: 18),
                             onPressed: () {
                               searchController.clear();
@@ -154,13 +169,13 @@ class CareFilterPanel extends StatelessWidget {
                       initialValue: provider.selectedPlantId,
                       isExpanded: true,
                       decoration: const InputDecoration(
-                        labelText: 'Plant',
+                        labelText: 'Tanaman',
                         isDense: true,
                       ),
                       items: [
                         const DropdownMenuItem<int?>(
                           value: null,
-                          child: Text('All plants'),
+                          child: Text('Semua tanaman'),
                         ),
                         for (final plant in provider.plants)
                           DropdownMenuItem<int?>(
@@ -180,21 +195,21 @@ class CareFilterPanel extends StatelessWidget {
                     initialValue: provider.timeFilter,
                     isExpanded: true,
                     decoration: const InputDecoration(
-                      labelText: 'When',
+                      labelText: 'Waktu',
                       isDense: true,
                     ),
                     items: const [
                       DropdownMenuItem(
                         value: CareTimeFilter.all,
-                        child: Text('All Dates'),
+                        child: Text('Semua tanggal'),
                       ),
                       DropdownMenuItem(
                         value: CareTimeFilter.today,
-                        child: Text('Today'),
+                        child: Text('Hari ini'),
                       ),
                       DropdownMenuItem(
                         value: CareTimeFilter.upcoming,
-                        child: Text('Upcoming'),
+                        child: Text('Mendatang'),
                       ),
                     ],
                     onChanged: (value) =>
@@ -207,13 +222,13 @@ class CareFilterPanel extends StatelessWidget {
                     initialValue: provider.actionFilter,
                     isExpanded: true,
                     decoration: const InputDecoration(
-                      labelText: 'Action Type',
+                      labelText: 'Jenis tindakan',
                       isDense: true,
                     ),
                     items: [
                       const DropdownMenuItem<String>(
                         value: '',
-                        child: Text('All types'),
+                        child: Text('Semua jenis'),
                       ),
                       for (final action in CareActionTypes.all)
                         DropdownMenuItem<String>(
@@ -231,7 +246,7 @@ class CareFilterPanel extends StatelessWidget {
                   TextButton.icon(
                     onPressed: onReset,
                     icon: const Icon(Icons.clear, size: 18),
-                    label: const Text('Reset Filters'),
+                    label: const Text('Reset filter'),
                   ),
               ],
             ),
@@ -259,7 +274,7 @@ class CareTipCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Tip',
+              'Tips',
               style: textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w600,
                 color: AppColors.ink,
@@ -267,7 +282,7 @@ class CareTipCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Tap the circle to complete. Long-press a task to snooze it to tomorrow, or tap to edit or delete.',
+              'Ketuk lingkaran untuk menyelesaikan. Tahan lama tugas untuk tunda ke besok, atau ketuk untuk edit dan hapus.',
               style: textTheme.bodySmall?.copyWith(
                 color: AppColors.muted,
                 fontWeight: FontWeight.w400,

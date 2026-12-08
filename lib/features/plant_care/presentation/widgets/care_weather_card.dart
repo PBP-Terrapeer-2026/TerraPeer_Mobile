@@ -61,7 +61,7 @@ class CareWeatherCard extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Loading weather forecast for ${plant.name}...',
+                'Memuat prakiraan cuaca ${plant.name}...',
                 style: textTheme.bodySmall?.copyWith(color: AppColors.ink),
               ),
             ),
@@ -89,7 +89,7 @@ class CareWeatherCard extends StatelessWidget {
             ),
             TextButton(
               onPressed: onRetry,
-              child: const Text('Try again'),
+              child: const Text('Coba lagi'),
             ),
           ],
         ),
@@ -118,15 +118,15 @@ class CareWeatherCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   spaces.isEmpty
-                      ? 'No weather location set (${plant.name}). Create a growing space in Garden Setup.'
-                      : 'Set a weather location for ${plant.name} to see the daily forecast.',
+                      ? 'Belum ada lokasi cuaca (${plant.name}). Buat ruang tanam di Garden Setup.'
+                      : 'Atur lokasi cuaca untuk ${plant.name} agar prakiraan harian tampil.',
                   style: textTheme.bodySmall?.copyWith(color: AppColors.ink),
                 ),
               ),
               if (spaces.isNotEmpty) ...[
                 const SizedBox(width: 8),
                 Text(
-                  'Set',
+                  'Atur',
                   style: textTheme.labelMedium?.copyWith(
                     color: colors.primary,
                     fontWeight: FontWeight.w600,
@@ -143,10 +143,10 @@ class CareWeatherCard extends StatelessWidget {
     final bool rainy = (day?.rain ?? 0) >= 50;
     final palette = _WeatherPalette.from(day, DateTime.now());
     final String summaryText = day == null
-        ? '${space.name} (${space.locationLabel}) · Tap for details.'
+        ? '${space.name} (${space.locationLabel}) · Ketuk untuk detail.'
         : (rainy
-            ? 'Rain ${day.rain}% · Outdoor watering may not be needed.'
-            : '${day.label} · ${day.low ?? '-'}°–${day.high ?? '-'}°C · ${space.name} · Rain ${day.rain ?? 0}%');
+            ? 'Peluang hujan ${day.rain}% · Penyiraman luar mungkin belum perlu.'
+            : '${day.label} · ${day.low ?? '-'}°–${day.high ?? '-'}°C · ${space.name} · Hujan ${day.rain ?? 0}%');
 
     return InkWell(
       borderRadius: BorderRadius.circular(16),
@@ -171,7 +171,7 @@ class CareWeatherCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Weather Forecast · ${plant.name}',
+                    'Prakiraan Cuaca · ${plant.name}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.labelLarge?.copyWith(
@@ -239,7 +239,7 @@ class CareWeatherCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Weather Forecast · ${plant.name}',
+                            'Prakiraan Cuaca · ${plant.name}',
                             style: textTheme.titleLarge,
                           ),
                           const SizedBox(height: 2),
@@ -257,14 +257,14 @@ class CareWeatherCard extends StatelessWidget {
                         _openSpacePicker(context, currentSpace.id);
                       },
                       icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
-                      label: const Text('Change location'),
+                      label: const Text('Ubah lokasi'),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
                 if (weather!.days.isEmpty)
                   Text(
-                    'Forecast data is not available yet.',
+                    'Data prakiraan belum tersedia.',
                     style:
                         textTheme.bodyMedium?.copyWith(color: AppColors.muted),
                   )
@@ -301,14 +301,14 @@ class CareWeatherCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Weather Location for ${plant.name}',
+                  'Lokasi Cuaca untuk ${plant.name}',
                   style: Theme.of(sheetContext).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),
                 if (currentSpaceId != null)
                   ListTile(
                     leading: const Icon(Icons.location_off_outlined),
-                    title: const Text('Clear location'),
+                    title: const Text('Kosongkan lokasi'),
                     onTap: () => Navigator.pop(sheetContext, -1),
                   ),
                 for (final s in spaces)
@@ -455,7 +455,7 @@ class _ForecastDayChip extends StatelessWidget {
           ),
           if (day.rain != null)
             Text(
-              'Rain ${day.rain}%${day.mm != null ? ' (${day.mm} mm)' : ''}',
+              'Hujan ${day.rain}%${day.mm != null ? ' (${day.mm} mm)' : ''}',
               style: textTheme.labelSmall?.copyWith(color: AppColors.muted),
             ),
         ],
