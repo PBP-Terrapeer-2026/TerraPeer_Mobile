@@ -3,14 +3,25 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
 
+import '../../../../core/network/api_client.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../data/datasources/garden_planning_remote_data_source.dart';
+import '../../data/models/garden_planning_models.dart';
 import 'garden_planning_form.dart';
 
-/// Presentation-first plant finder. Weather is fetched from Open-Meteo;
-/// recommendation cards are local UI fixtures until the mobile API is wired.
+/// Uses local weather to request matching plants and a pot from DRF.
 class PlantFinderSection extends StatefulWidget {
-  const PlantFinderSection({super.key});
+  final List<GardenPlanDraft> plans;
+  final List<PotModel> pots;
+
+  const PlantFinderSection({
+    super.key,
+    required this.plans,
+    required this.pots,
+  });
 
   @override
   State<PlantFinderSection> createState() => _PlantFinderSectionState();
@@ -25,31 +36,9 @@ class _PlantFinderSectionState extends State<PlantFinderSection> {
   bool _fetching = false;
   String? _error;
   Map<String, double>? _weather;
-  List<_PlantSuggestion> _plants = [];
-
-  static const _samplePlants = [
-    _PlantSuggestion(
-      name: 'Sweet basil',
-      description: 'A fragrant kitchen herb that enjoys warm, bright spaces.',
-      watering: 'Average',
-      sunlight: 'Part sun',
-      icon: Icons.spa_outlined,
-    ),
-    _PlantSuggestion(
-      name: 'Cherry tomato',
-      description: 'A compact fruiting plant for a sunny balcony or patio.',
-      watering: 'Average',
-      sunlight: 'Full sun',
-      icon: Icons.local_florist_outlined,
-    ),
-    _PlantSuggestion(
-      name: 'Bird’s-eye chili',
-      description: 'A productive container plant suited to warm weather.',
-      watering: 'Average',
-      sunlight: 'Part sun',
-      icon: Icons.eco_outlined,
-    ),
-  ];
+  List<RecommendedPlantModel> _plants = [];
+  RecommendedPotModel? _recommendedPot;
+  PlantRecommendationFiltersModel? _filters;
 
   @override
   void dispose() {
@@ -66,6 +55,8 @@ class _PlantFinderSectionState extends State<PlantFinderSection> {
       _cities = [];
       _weather = null;
       _plants = [];
+      _recommendedPot = null;
+      _filters = null;
       _error = null;
       _searchingCities = query.length >= 2;
     });
@@ -102,6 +93,8 @@ class _PlantFinderSectionState extends State<PlantFinderSection> {
       _error = null;
       _weather = null;
       _plants = [];
+      _recommendedPot = null;
+      _filters = null;
     });
     try {
       final uri = Uri.https('api.open-meteo.com', '/v1/forecast', {
@@ -119,17 +112,14 @@ class _PlantFinderSectionState extends State<PlantFinderSection> {
       final daily = data['daily'] as Map<String, dynamic>? ?? {};
       final hourly = data['hourly'] as Map<String, dynamic>? ?? {};
       final humidity = _average(hourly['relative_humidity_2m']);
+      final weather = <String, double>{
+        'rain': _average(daily['precipitation_sum']),
+        'temperature': _average(daily['temperature_2m_mean']),
+        'radiation': _average(daily['shortwave_radiation_sum']),
+        'humidity': humidity == 0 ? 60 : humidity,
+      };
       if (!mounted) return;
-      setState(() {
-        _weather = {
-          'rain': _average(daily['precipitation_sum']),
-          'temperature': _average(daily['temperature_2m_mean']),
-          'radiation': _average(daily['shortwave_radiation_sum']),
-          'humidity': humidity == 0 ? 60 : humidity,
-        };
-        _plants = _samplePlants;
-        _fetching = false;
-      });
+      setState(() => _weather = weather);
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -137,6 +127,40 @@ class _PlantFinderSectionState extends State<PlantFinderSection> {
           _error = 'Could not load local weather. Please try again.';
         });
       }
+      return;
+    }
+
+    try {
+      final weather = _weather!;
+      final recommendation =
+          await GardenPlanningRemoteDataSource(context.read<ApiClient>())
+              .getRecommendations(
+                PlantRecommendationRequestModel(
+                  averageRainMm: weather['rain']!,
+                  averageTemperatureC: weather['temperature']!,
+                  averageRadiation: weather['radiation']!,
+                  averageHumidity: weather['humidity']!,
+                ),
+              );
+      if (!mounted) return;
+      setState(() {
+        _plants = recommendation.plants;
+        _recommendedPot = recommendation.pot;
+        _filters = recommendation.filters;
+        _fetching = false;
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _fetching = false;
+        _error = error.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _fetching = false;
+        _error = 'Could not fetch plant recommendations. Please try again.';
+      });
     }
   }
 
@@ -145,6 +169,106 @@ class _PlantFinderSectionState extends State<PlantFinderSection> {
     final numbers = values.whereType<num>().toList();
     if (numbers.isEmpty) return 0;
     return numbers.reduce((a, b) => a + b) / numbers.length;
+  }
+
+  Future<void> _addPlantToPlan(RecommendedPlantModel plant) async {
+    final plans = widget.plans.where((plan) => plan.id != null).toList();
+    if (plans.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Create a garden plan before adding plants.'),
+        ),
+      );
+      return;
+    }
+
+    int? selectedPlanId = plans.first.id;
+    int? selectedPotId;
+    final pots = widget.pots.where((pot) => pot.id != null).toList();
+    final choice = await showDialog<_PlanItemChoice>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('Add ${plant.name} to a plan'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<int>(
+                initialValue: selectedPlanId,
+                decoration: const InputDecoration(labelText: 'Garden plan'),
+                items: [
+                  for (final plan in plans)
+                    DropdownMenuItem(value: plan.id, child: Text(plan.name)),
+                ],
+                onChanged: (value) =>
+                    setDialogState(() => selectedPlanId = value),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int?>(
+                initialValue: selectedPotId,
+                decoration: const InputDecoration(labelText: 'Pot (optional)'),
+                items: [
+                  const DropdownMenuItem<int?>(
+                    value: null,
+                    child: Text('No pot selected'),
+                  ),
+                  for (final pot in pots)
+                    DropdownMenuItem<int?>(
+                      value: pot.id,
+                      child: Text('${pot.name} · ${pot.sizeCm} cm'),
+                    ),
+                ],
+                onChanged: (value) =>
+                    setDialogState(() => selectedPotId = value),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: selectedPlanId == null
+                  ? null
+                  : () => Navigator.pop(
+                      dialogContext,
+                      _PlanItemChoice(selectedPlanId!, selectedPotId),
+                    ),
+              child: const Text('Add to plan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+
+    try {
+      await GardenPlanningRemoteDataSource(context.read<ApiClient>())
+          .addPlantToPlan(
+            planId: choice.planId,
+            plantId: plant.id,
+            potId: choice.potId,
+          );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${plant.name} added to your plan.')),
+        );
+      }
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not add this plant. Please try again.'),
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -312,27 +436,41 @@ class _PlantFinderSectionState extends State<PlantFinderSection> {
             children: [
               Expanded(
                 child: Text(
-                  'Plant suggestions',
+                  'Plant recommendations',
                   style: Theme.of(context).textTheme.titleSmall
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
               Text(
-                'Sample data',
+                '${_plants.length} plants',
                 style: Theme.of(context).textTheme.labelSmall
                     ?.copyWith(color: AppColors.muted),
               ),
             ],
           ),
+          if (_filters != null) ...[
+            const SizedBox(height: 7),
+            Text(
+              'Watering ${_filters!.watering} · Sunlight ${_filters!.sunlight}',
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppColors.muted),
+            ),
+          ],
+          if (_recommendedPot != null) ...[
+            const SizedBox(height: 10),
+            _RecommendedPotCard(pot: _recommendedPot!),
+          ],
           const SizedBox(height: 10),
           SizedBox(
-            height: 252,
+            height: 330,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _plants.length,
               separatorBuilder: (_, _) => const SizedBox(width: 11),
-              itemBuilder: (context, index) =>
-                  _PlantCard(plant: _plants[index]),
+              itemBuilder: (context, index) => _PlantCard(
+                plant: _plants[index],
+                onAdd: () => _addPlantToPlan(_plants[index]),
+              ),
             ),
           ),
         ],
@@ -365,8 +503,9 @@ class _WeatherChip extends StatelessWidget {
 }
 
 class _PlantCard extends StatelessWidget {
-  final _PlantSuggestion plant;
-  const _PlantCard({required this.plant});
+  final RecommendedPlantModel plant;
+  final VoidCallback onAdd;
+  const _PlantCard({required this.plant, required this.onAdd});
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -388,7 +527,24 @@ class _PlantCard extends StatelessWidget {
               color: const Color(0xFFE9EEE3),
               borderRadius: BorderRadius.circular(13),
             ),
-            child: Icon(plant.icon, size: 36, color: AppColors.primary),
+            child: plant.imageUrl.isEmpty
+                ? const Icon(
+                    Icons.spa_outlined,
+                    size: 36,
+                    color: AppColors.primary,
+                  )
+                : ClipRRect(
+                    borderRadius: BorderRadius.circular(13),
+                    child: Image.network(
+                      plant.imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const Icon(
+                        Icons.spa_outlined,
+                        size: 36,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
           ),
           const SizedBox(height: 11),
           Text(
@@ -410,11 +566,43 @@ class _PlantCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Water ${plant.watering} · ${plant.sunlight}',
+            'Water ${plant.watering} · ${plant.sunlight.join(', ')}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelSmall
                 ?.copyWith(color: AppColors.ink),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: Material(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                onTap: () {
+                  FocusScope.of(context).unfocus();
+                  onAdd();
+                },
+                borderRadius: BorderRadius.circular(14),
+                child: const SizedBox(
+                  height: 46,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.add, size: 17, color: AppColors.onPrimary),
+                      SizedBox(width: 6),
+                      Text(
+                        'Add to plan',
+                        style: TextStyle(
+                          color: AppColors.onPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -422,17 +610,53 @@ class _PlantCard extends StatelessWidget {
   );
 }
 
-class _PlantSuggestion {
-  final String name;
-  final String description;
-  final String watering;
-  final String sunlight;
-  final IconData icon;
-  const _PlantSuggestion({
-    required this.name,
-    required this.description,
-    required this.watering,
-    required this.sunlight,
-    required this.icon,
-  });
+class _RecommendedPotCard extends StatelessWidget {
+  final RecommendedPotModel pot;
+  const _RecommendedPotCard({required this.pot});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: const Color(0xFFD8E8DE),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: const Color(0xFFB6D2C2)),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.yard_outlined, color: AppColors.primary),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Recommended pot',
+                style: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(color: AppColors.ink),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                pot.name,
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              Text(
+                '${pot.sizeCm} cm · ${pot.material}${pot.drainage == true ? ' · drainage' : ''}',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: AppColors.muted),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _PlanItemChoice {
+  final int planId;
+  final int? potId;
+
+  const _PlanItemChoice(this.planId, this.potId);
 }
