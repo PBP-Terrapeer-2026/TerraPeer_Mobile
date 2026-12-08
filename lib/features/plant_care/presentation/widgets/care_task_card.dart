@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/care_task.dart';
+import 'care_formatters.dart';
 
 class CareTaskCard extends StatelessWidget {
   final CareTask task;
   final String plantName;
+  final bool rainExpected;
   final bool isBusy;
   final VoidCallback onTap;
   final VoidCallback onToggleCompletion;
@@ -15,6 +17,7 @@ class CareTaskCard extends StatelessWidget {
     super.key,
     required this.task,
     required this.plantName,
+    this.rainExpected = false,
     required this.isBusy,
     required this.onTap,
     required this.onToggleCompletion,
@@ -25,7 +28,7 @@ class CareTaskCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
-    final badgeStyle = _ActionBadgeStyle.from(task.actionType, colors);
+    final visual = CareActionVisual.from(task.actionType, colors);
 
     final subtitleParts = <String>[
       plantName,
@@ -35,7 +38,7 @@ class CareTaskCard extends StatelessWidget {
 
     return Card(
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         side: const BorderSide(color: AppColors.line),
       ),
       clipBehavior: Clip.antiAlias,
@@ -77,7 +80,7 @@ class CareTaskCard extends StatelessWidget {
                                   : (task.isOverdue
                                       ? colors.error
                                       : AppColors.primary),
-                              width: 1.8,
+                              width: 1.6,
                             ),
                           ),
                           child: task.isCompleted
@@ -92,16 +95,16 @@ class CareTaskCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                width: 42,
-                height: 42,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: badgeStyle.background,
+                  color: visual.background,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
-                  badgeStyle.icon,
+                  visual.icon,
                   size: 20,
-                  color: badgeStyle.foreground,
+                  color: visual.foreground,
                 ),
               ),
               const SizedBox(width: 12),
@@ -129,14 +132,58 @@ class CareTaskCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w400,
                         color: task.isOverdue
                             ? colors.error
                             : AppColors.muted,
                       ),
                     ),
+                    if (rainExpected && task.isPending) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        'Hujan diperkirakan — cek tanah dulu',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: const Color(0xFF367093),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
+              if (task.isOverdue) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF6E2DF),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.error_outline,
+                        size: 12,
+                        color: AppColors.danger,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Terlambat',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: AppColors.danger,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(width: 8),
               IconButton(
                 tooltip: 'Detail tugas',
@@ -159,75 +206,4 @@ class CareTaskCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _ActionBadgeStyle {
-  final IconData icon;
-  final Color background;
-  final Color foreground;
-
-  const _ActionBadgeStyle({
-    required this.icon,
-    required this.background,
-    required this.foreground,
-  });
-
-  factory _ActionBadgeStyle.from(String actionType, ColorScheme colors) {
-    switch (actionType) {
-      case CareActionTypes.watering:
-        return _ActionBadgeStyle(
-          icon: Icons.water_drop_outlined,
-          background: colors.primary.withValues(alpha: 0.11),
-          foreground: colors.primary,
-        );
-      case CareActionTypes.inspection:
-        return _ActionBadgeStyle(
-          icon: Icons.visibility_outlined,
-          background: AppColors.sun.withValues(alpha: 0.22),
-          foreground: AppColors.warn,
-        );
-      case CareActionTypes.pruning:
-        return _ActionBadgeStyle(
-          icon: Icons.content_cut_outlined,
-          background: AppColors.moss.withValues(alpha: 0.24),
-          foreground: colors.primary,
-        );
-      case CareActionTypes.fertilizing:
-        return _ActionBadgeStyle(
-          icon: Icons.eco_outlined,
-          background: AppColors.moss.withValues(alpha: 0.24),
-          foreground: colors.primary,
-        );
-      case CareActionTypes.repotting:
-        return _ActionBadgeStyle(
-          icon: Icons.yard_outlined,
-          background: AppColors.clay.withValues(alpha: 0.14),
-          foreground: AppColors.clay,
-        );
-      default:
-        return _ActionBadgeStyle(
-          icon: Icons.spa_outlined,
-          background: AppColors.paper,
-          foreground: colors.primary,
-        );
-    }
-  }
-}
-
-String formatCareDate(DateTime date) {
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agu',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
-  return '${date.day} ${months[date.month - 1]} ${date.year}';
 }

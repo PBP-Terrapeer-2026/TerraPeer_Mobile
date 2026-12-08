@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/care_task.dart';
-import 'care_task_card.dart';
+import 'care_formatters.dart';
 
 class CareTaskDetailSheet extends StatefulWidget {
   final CareTask task;
   final String plantName;
   final String plantSpecies;
+  final bool rainExpected;
   final Future<void> Function() onComplete;
   final Future<void> Function() onUndo;
   final Future<void> Function() onEdit;
@@ -19,6 +20,7 @@ class CareTaskDetailSheet extends StatefulWidget {
     required this.task,
     required this.plantName,
     required this.plantSpecies,
+    this.rainExpected = false,
     required this.onComplete,
     required this.onUndo,
     required this.onEdit,
@@ -124,12 +126,12 @@ class _CareTaskDetailSheetState extends State<CareTaskDetailSheet> {
             ),
             _DetailRow(
               icon: Icons.category_outlined,
-              label: 'Jenis Tindakan',
+              label: 'Jenis tindakan',
               value: CareActionTypes.labelOf(task.actionType),
             ),
             _DetailRow(
               icon: Icons.event_outlined,
-              label: 'Jadwal',
+              label: 'Tanggal jadwal',
               value: formatCareDate(task.dueDate),
             ),
             _DetailRow(
@@ -141,9 +143,39 @@ class _CareTaskDetailSheetState extends State<CareTaskDetailSheet> {
               _DetailRow(
                 icon: Icons.check_circle_outline,
                 label: 'Diselesaikan pada',
-                value: _formatTimestamp(task.completedAt!),
+                value: formatCareTimestamp(task.completedAt!),
               ),
-            const SizedBox(height: 12),
+            if (widget.rainExpected && task.isPending) ...[
+              const SizedBox(height: 4),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE4EEF5),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFCFE0EC)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.umbrella_outlined,
+                      size: 18,
+                      color: Color(0xFF367093),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Hujan diperkirakan turun hari ini. Pertimbangkan menunda penyiraman luar ruangan ke besok.',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: const Color(0xFF355046),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+            const SizedBox(height: 8),
             Text(
               'Instruksi',
               style: textTheme.labelLarge?.copyWith(color: AppColors.muted),
@@ -166,7 +198,7 @@ class _CareTaskDetailSheetState extends State<CareTaskDetailSheet> {
                         ? null
                         : () => _runAction(widget.onComplete),
                     icon: const Icon(Icons.check),
-                    label: const Text('Tandai Selesai'),
+                    label: const Text('Tandai selesai'),
                   ),
                   OutlinedButton.icon(
                     onPressed: _submitting
@@ -191,7 +223,7 @@ class _CareTaskDetailSheetState extends State<CareTaskDetailSheet> {
                     onPressed:
                         _submitting ? null : () => _runAction(widget.onUndo),
                     icon: const Icon(Icons.undo),
-                    label: const Text('Batalkan Selesai'),
+                    label: const Text('Batalkan selesai'),
                   ),
                 TextButton.icon(
                   style: TextButton.styleFrom(foregroundColor: colors.error),
@@ -205,13 +237,6 @@ class _CareTaskDetailSheetState extends State<CareTaskDetailSheet> {
         ),
       ),
     );
-  }
-
-  static String _formatTimestamp(DateTime dt) {
-    final local = dt.toLocal();
-    final hh = local.hour.toString().padLeft(2, '0');
-    final mm = local.minute.toString().padLeft(2, '0');
-    return '${formatCareDate(local)}, $hh:$mm';
   }
 }
 
