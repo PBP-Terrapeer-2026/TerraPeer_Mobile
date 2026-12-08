@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show Response;
+import 'package:http/testing.dart';
 import 'package:terrapeer_mobile/app.dart';
 import 'package:terrapeer_mobile/core/network/api_client.dart';
 import 'package:terrapeer_mobile/core/network/api_exception.dart';
@@ -69,7 +71,10 @@ Future<AuthProvider> pumpTerraPeer(
 
   await tester.pumpWidget(
     TerraPeerApp(
-      apiClient: ApiClient(tokenStorage: InMemoryTokenStorage()),
+      apiClient: ApiClient(
+        tokenStorage: InMemoryTokenStorage(),
+        httpClient: MockClient((_) async => Response('[]', 200)),
+      ),
       auth: auth,
       useGoogleFonts: false,
     ),

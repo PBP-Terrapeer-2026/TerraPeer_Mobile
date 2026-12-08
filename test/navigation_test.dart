@@ -19,20 +19,23 @@ void main() {
 
     for (final d in moduleDestinations) {
       await tester.tap(find.byTooltip('Open navigation menu'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(
         find.descendant(
           of: find.byType(NavigationDrawer),
           matching: find.text(d.label),
         ),
       );
-      await tester.pumpAndSettle();
+      // Garden Planning can show an indeterminate progress indicator while
+      // its API request is pending, so wait for the route transition without
+      // requiring every animation in the page to settle.
+      await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.widgetWithText(AppBar, d.label), findsOneWidget);
-      expect(
-        find.text('Halaman ${d.label} sedang dikembangkan.'),
-        findsOneWidget,
-      );
+      expect(find.byType(NavigationDrawer), findsNothing);
+      if (d.label == 'Garden Planning') {
+        expect(find.text('Find plants for your city'), findsOneWidget);
+      }
     }
   });
 
