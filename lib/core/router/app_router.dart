@@ -1,12 +1,16 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/pages/login_page.dart';
+import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/garden_planning/presentation/pages/garden_plan_detail_page.dart';
+import '../../features/my_plants/presentation/my_plants_routes.dart';
 import '../widgets/app_shell.dart';
 import 'app_destinations.dart';
 import 'app_routes.dart';
+import 'page_transitions.dart';
+
+export 'page_transitions.dart' show fadeTransitionPage;
 
 /// Builds the app router.
 ///
@@ -16,8 +20,9 @@ import 'app_routes.dart';
 /// * The router listens to [auth], so logging in or out (or an expired token)
 ///   moves the user automatically.
 ///
-/// To add a sub-page for a module (e.g. a detail page), add a child route
-/// under that module's [GoRoute] using `routes: [...]`.
+/// Sub-pages either nest under their module's [GoRoute] (Garden Planning's
+/// plan detail) or are full-screen routes outside the shell with their own
+/// back button (My Plants' detail and form, see `myPlantsRoutes`).
 GoRouter createAppRouter(AuthProvider auth) {
   return GoRouter(
     initialLocation: AppRoutes.home,
@@ -32,6 +37,11 @@ GoRouter createAppRouter(AuthProvider auth) {
         path: AppRoutes.login,
         pageBuilder: (context, state) =>
             fadeTransitionPage(state: state, child: const LoginPage()),
+      ),
+      GoRoute(
+        path: AppRoutes.register,
+        pageBuilder: (context, state) =>
+            fadeTransitionPage(state: state, child: const RegisterPage()),
       ),
       ShellRoute(
         builder: (context, state, child) =>
@@ -60,6 +70,8 @@ GoRouter createAppRouter(AuthProvider auth) {
             ),
         ],
       ),
+      // Full-screen module sub-pages (own app bar with a back button).
+      ...myPlantsRoutes,
     ],
   );
 }
@@ -72,7 +84,8 @@ String? authRedirect({
 }) {
   if (status == AuthStatus.unknown) return null;
 
-  final isLoginPage = location == AppRoutes.login;
+  final isLoginPage =
+      location == AppRoutes.login || location == AppRoutes.register;
   final isPublic = AppRoutes.publicRoutes.contains(location);
 
   if (status == AuthStatus.guest && !isPublic) {
@@ -89,33 +102,4 @@ String? authRedirect({
         : AppRoutes.home;
   }
   return null;
-}
-
-/// Smooth fade + slight slide used for every page change.
-CustomTransitionPage<void> fadeTransitionPage({
-  required GoRouterState state,
-  required Widget child,
-}) {
-  return CustomTransitionPage<void>(
-    key: state.pageKey,
-    child: child,
-    transitionDuration: const Duration(milliseconds: 250),
-    reverseTransitionDuration: const Duration(milliseconds: 200),
-    transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      final curved = CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeOutCubic,
-      );
-      return FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, 0.02),
-            end: Offset.zero,
-          ).animate(curved),
-          child: child,
-        ),
-      );
-    },
-  );
 }

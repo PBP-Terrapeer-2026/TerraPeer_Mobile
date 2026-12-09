@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../features/garden_journal/presentation/pages/garden_journal_page.dart';
 import '../../features/garden_planning/presentation/pages/garden_planning_page.dart';

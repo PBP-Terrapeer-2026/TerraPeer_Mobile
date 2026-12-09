@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// TerraPeer palette, copied from the web design tokens
 /// (`static/css/theme.css`, `--tp-*`) so the app and the site look the same.

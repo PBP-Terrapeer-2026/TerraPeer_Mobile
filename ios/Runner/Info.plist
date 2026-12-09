@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>TerraPeer memakai kamera untuk memotret perkembangan tanamanmu.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>TerraPeer membuka galeri agar kamu bisa memilih foto tanaman.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

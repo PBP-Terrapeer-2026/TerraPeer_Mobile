@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/widgets/authenticated_image.dart';
 import '../../domain/entities/session.dart';
 import '../../domain/repositories/auth_repository.dart';
 
@@ -41,9 +42,28 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Throws ApiException with per-field errors; the register page shows them.
+  Future<void> register({
+    required String username,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    _session = await _repository.register(
+      username: username.trim(),
+      password: password,
+      passwordConfirmation: passwordConfirmation,
+    );
+    _status = AuthStatus.authenticated;
+    notifyListeners();
+  }
+
   Future<void> logout() async {
-    await _repository.logout();
+    // Leave at once; revoking the token on the server finishes in the
+    // background. That call sends the old token explicitly and never reports
+    // a 401 to [handleUnauthorized], so it cannot end a newer session.
+    final revoking = _repository.logout();
     _setGuest();
+    await revoking;
   }
 
   /// Called by ApiClient when the server answers 401 (expired/revoked token).
@@ -54,6 +74,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   void _setGuest() {
+    AuthenticatedImage.clearCache(); // never show one account's photos to the next
     _session = null;
     _status = AuthStatus.guest;
     notifyListeners();

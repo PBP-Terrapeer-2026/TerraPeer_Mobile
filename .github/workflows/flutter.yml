@@ -1,0 +1,35 @@
+name: Flutter
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+        continue-on-error: true # formatting is reported, not enforced
+      - run: flutter analyze
+      - run: flutter test --coverage
+      - name: Coverage summary
+        run: |
+          total=$(grep -E '^LF:' coverage/lcov.info | cut -d: -f2 | paste -sd+ | bc)
+          hit=$(grep -E '^LH:' coverage/lcov.info | cut -d: -f2 | paste -sd+ | bc)
+          echo "Line coverage: $hit / $total ($(( 100 * hit / total ))%)" | tee -a "$GITHUB_STEP_SUMMARY"
