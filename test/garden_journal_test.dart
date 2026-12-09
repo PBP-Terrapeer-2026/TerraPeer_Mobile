@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terrapeer_mobile/core/theme/app_theme.dart';
 import 'package:terrapeer_mobile/features/garden_journal/data/models/journal_entry_model.dart';
@@ -179,7 +179,15 @@ class FakeJournalRepository implements JournalRepository {
 }
 
 Widget _wrap(Widget child) {
-  return MaterialApp(theme: AppTheme.light(useGoogleFonts: false), home: child);
+  return MaterialApp(
+    theme: AppTheme.light(useGoogleFonts: false),
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    builder: (context, appChild) {
+      // ignore: deprecated_member_use
+      return MaterialUiCompatibilityBridge(child: appChild!);
+    },
+    home: child,
+  );
 }
 
 void main() {

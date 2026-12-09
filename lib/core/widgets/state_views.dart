@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shared loading / error / empty states. Use these in every module so
 /// the whole app reacts to API calls the same way.
