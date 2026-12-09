@@ -83,79 +83,116 @@ void main() {
   });
 
   group('PlantCareProvider filters & rain detection', () {
-    test('supports When filter, All status filter, rain hint, and date restore',
-        () async {
-      final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
-      final tomorrow = today.add(const Duration(days: 1));
-      const tomato = CarePlant(
-        id: 1,
-        name: 'Cherry Tomato',
-        speciesName: 'Solanum lycopersicum',
-        status: 'active',
-      );
-      const balcony = CareSpace(
-        id: 10,
-        name: 'Balcony',
-        city: 'Depok',
-        region: 'West Java',
-        country: 'Indonesia',
-        timezone: 'Asia/Jakarta',
-      );
-      final waterToday = CareTask(
-        id: 1,
-        plantId: 1,
-        plantName: 'Cherry Tomato',
-        plantSpecies: 'Solanum lycopersicum',
-        plantStatus: 'active',
-        title: 'Water tomato',
-        actionType: 'Watering',
-        dueDate: today,
-        repeatEvery: 1,
-        repeatLabel: 'Every day',
-        instructions: '',
-        status: 'Pending',
-        completedAt: null,
-        overdue: false,
-      );
-      final pruneTomorrow = CareTask(
-        id: 2,
-        plantId: 1,
-        plantName: 'Cherry Tomato',
-        plantSpecies: 'Solanum lycopersicum',
-        plantStatus: 'active',
-        title: 'Prune leaves',
-        actionType: 'Pruning',
-        dueDate: tomorrow,
-        repeatEvery: null,
-        repeatLabel: 'Does not repeat',
-        instructions: '',
-        status: 'Pending',
-        completedAt: null,
-        overdue: false,
-      );
-      final doneYesterday = CareTask(
-        id: 3,
-        plantId: 1,
-        plantName: 'Cherry Tomato',
-        plantSpecies: 'Solanum lycopersicum',
-        plantStatus: 'active',
-        title: 'Inspect leaves',
-        actionType: 'Inspection',
-        dueDate: today.subtract(const Duration(days: 1)),
-        repeatEvery: null,
-        repeatLabel: 'Does not repeat',
-        instructions: '',
-        status: 'Completed',
-        completedAt: today,
-        overdue: false,
-      );
+    test(
+      'supports When filter, All status filter, rain hint, and date restore',
+      () async {
+        final now = DateTime.now();
+        final today = DateTime(now.year, now.month, now.day);
+        final tomorrow = today.add(const Duration(days: 1));
+        const tomato = CarePlant(
+          id: 1,
+          name: 'Cherry Tomato',
+          speciesName: 'Solanum lycopersicum',
+          status: 'active',
+        );
+        const balcony = CareSpace(
+          id: 10,
+          name: 'Balcony',
+          city: 'Depok',
+          region: 'West Java',
+          country: 'Indonesia',
+          timezone: 'Asia/Jakarta',
+        );
+        final waterToday = CareTask(
+          id: 1,
+          plantId: 1,
+          plantName: 'Cherry Tomato',
+          plantSpecies: 'Solanum lycopersicum',
+          plantStatus: 'active',
+          title: 'Water tomato',
+          actionType: 'Watering',
+          dueDate: today,
+          repeatEvery: 1,
+          repeatLabel: 'Every day',
+          instructions: '',
+          status: 'Pending',
+          completedAt: null,
+          overdue: false,
+        );
+        final pruneTomorrow = CareTask(
+          id: 2,
+          plantId: 1,
+          plantName: 'Cherry Tomato',
+          plantSpecies: 'Solanum lycopersicum',
+          plantStatus: 'active',
+          title: 'Prune leaves',
+          actionType: 'Pruning',
+          dueDate: tomorrow,
+          repeatEvery: null,
+          repeatLabel: 'Does not repeat',
+          instructions: '',
+          status: 'Pending',
+          completedAt: null,
+          overdue: false,
+        );
+        final doneYesterday = CareTask(
+          id: 3,
+          plantId: 1,
+          plantName: 'Cherry Tomato',
+          plantSpecies: 'Solanum lycopersicum',
+          plantStatus: 'active',
+          title: 'Inspect leaves',
+          actionType: 'Inspection',
+          dueDate: today.subtract(const Duration(days: 1)),
+          repeatEvery: null,
+          repeatLabel: 'Does not repeat',
+          instructions: '',
+          status: 'Completed',
+          completedAt: today,
+          overdue: false,
+        );
 
-      final repo = FakeCareTaskRepository(
-        plants: [tomato],
-        spaces: [balcony],
-        tasks: [waterToday, pruneTomorrow, doneYesterday],
-        weatherResponse: CareWeather(
+        final repo = FakeCareTaskRepository(
+          plants: [tomato],
+          spaces: [balcony],
+          tasks: [waterToday, pruneTomorrow, doneYesterday],
+          weatherResponse: CareWeather(
+            plantId: 1,
+            plantName: 'Cherry Tomato',
+            space: balcony,
+            state: 'ready',
+            demo: false,
+            days: [
+              CareWeatherDay(
+                date: today,
+                low: 23,
+                high: 27,
+                rain: 85,
+                mm: 9.0,
+                label: 'Rainy',
+                style: 'rainy',
+                icon: 'rain',
+              ),
+            ],
+          ),
+        );
+
+        final provider = PlantCareProvider(repo);
+        await provider.loadAll();
+
+        expect(provider.visibleTodoCount, 2);
+        expect(provider.visibleDoneCount, 1);
+        expect(provider.visibleAllCount, 3);
+        expect(provider.isRainExpectedForTask(waterToday), isTrue);
+        expect(provider.weatherAffectedTaskCount, 1);
+        expect(
+          provider.weatherAdviceForTask(waterToday)?.suggestSnooze,
+          isTrue,
+        );
+        expect(provider.isRainExpectedForTask(pruneTomorrow), isFalse);
+
+        // Verify heat advice when high >= 32 without rain
+        repo.weatherResponse = CareWeather(
           plantId: 1,
           plantName: 'Cherry Tomato',
           space: balcony,
@@ -164,70 +201,38 @@ void main() {
           days: [
             CareWeatherDay(
               date: today,
-              low: 23,
-              high: 27,
-              rain: 85,
-              mm: 9.0,
-              label: 'Rainy',
-              style: 'rainy',
-              icon: 'rain',
+              low: 25,
+              high: 33,
+              rain: 10,
+              mm: 0.0,
+              label: 'Sunny',
+              style: 'sunny',
+              icon: 'sun',
             ),
           ],
-        ),
-      );
+        );
+        await provider.loadWeather();
+        final heatAdvice = provider.weatherAdviceForTask(waterToday);
+        expect(heatAdvice?.tone, CareWeatherAdviceTone.heat);
+        expect(heatAdvice?.suggestSnooze, isFalse);
 
-      final provider = PlantCareProvider(repo);
-      await provider.loadAll();
+        provider.setStatusFilter(CareStatusFilter.all);
+        expect(provider.filteredTasks.length, 3);
 
-      expect(provider.visibleTodoCount, 2);
-      expect(provider.visibleDoneCount, 1);
-      expect(provider.visibleAllCount, 3);
-      expect(provider.isRainExpectedForTask(waterToday), isTrue);
-      expect(provider.weatherAffectedTaskCount, 1);
-      expect(provider.weatherAdviceForTask(waterToday)?.suggestSnooze, isTrue);
-      expect(provider.isRainExpectedForTask(pruneTomorrow), isFalse);
+        provider.setTimeFilter(CareTimeFilter.today);
+        expect(provider.filteredTasks.map((t) => t.id), [1]);
 
-      // Verify heat advice when high >= 32 without rain
-      repo.weatherResponse = CareWeather(
-        plantId: 1,
-        plantName: 'Cherry Tomato',
-        space: balcony,
-        state: 'ready',
-        demo: false,
-        days: [
-          CareWeatherDay(
-            date: today,
-            low: 25,
-            high: 33,
-            rain: 10,
-            mm: 0.0,
-            label: 'Sunny',
-            style: 'sunny',
-            icon: 'sun',
-          ),
-        ],
-      );
-      await provider.loadWeather();
-      final heatAdvice = provider.weatherAdviceForTask(waterToday);
-      expect(heatAdvice?.tone, CareWeatherAdviceTone.heat);
-      expect(heatAdvice?.suggestSnooze, isFalse);
+        provider.setTimeFilter(CareTimeFilter.upcoming);
+        expect(provider.filteredTasks.map((t) => t.id), [2]);
 
-      provider.setStatusFilter(CareStatusFilter.all);
-      expect(provider.filteredTasks.length, 3);
+        await provider.resetFilters();
+        final snoozed = await provider.snoozeTaskToTomorrow(waterToday);
+        expect(snoozed.dueDate, tomorrow);
 
-      provider.setTimeFilter(CareTimeFilter.today);
-      expect(provider.filteredTasks.map((t) => t.id), [1]);
-
-      provider.setTimeFilter(CareTimeFilter.upcoming);
-      expect(provider.filteredTasks.map((t) => t.id), [2]);
-
-      await provider.resetFilters();
-      final snoozed = await provider.snoozeTaskToTomorrow(waterToday);
-      expect(snoozed.dueDate, tomorrow);
-
-      final restored = await provider.restoreTaskDueDate(snoozed, today);
-      expect(restored.dueDate, today);
-    });
+        final restored = await provider.restoreTaskDueDate(snoozed, today);
+        expect(restored.dueDate, today);
+      },
+    );
 
     test('CareTask.isOverdue updates on local-day rollover even when cached overdue is false', () {
       final now = DateTime.now();
@@ -368,8 +373,18 @@ void main() {
     test('loadWeather ignores stale out-of-order response and concurrent completions preserve newer state', () async {
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
-      const plantA = CarePlant(id: 1, name: 'Basil', speciesName: 'Ocimum', status: 'active');
-      const plantB = CarePlant(id: 2, name: 'Mint', speciesName: 'Mentha', status: 'active');
+      const plantA = CarePlant(
+        id: 1,
+        name: 'Basil',
+        speciesName: 'Ocimum',
+        status: 'active',
+      );
+      const plantB = CarePlant(
+        id: 2,
+        name: 'Mint',
+        speciesName: 'Mentha',
+        status: 'active',
+      );
       final taskA = CareTask(
         id: 1,
         plantId: 1,
@@ -461,16 +476,18 @@ void main() {
       ]);
       await Future.wait([c1, c2]);
 
-      expect(
-        provider.tasks.every((t) => t.isCompleted),
-        isTrue,
-      );
+      expect(provider.tasks.every((t) => t.isCompleted), isTrue);
     });
 
     test('recurring complete sets syncWarningMessage when server list fails retry and clears when resolved', () async {
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
-      const plant = CarePlant(id: 1, name: 'Basil', speciesName: 'Ocimum', status: 'active');
+      const plant = CarePlant(
+        id: 1,
+        name: 'Basil',
+        speciesName: 'Ocimum',
+        status: 'active',
+      );
       final recurring = CareTask(
         id: 1,
         plantId: 1,

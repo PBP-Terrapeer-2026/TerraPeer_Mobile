@@ -93,6 +93,7 @@ class CareTask {
     final today = DateTime(now.year, now.month, now.day);
     return DateTime(dueDate.year, dueDate.month, dueDate.day).isBefore(today);
   }
+
   bool get isPlantActive => plantStatus != 'finished';
 }
 
@@ -130,8 +131,5 @@ class UndoTaskResult {
   final bool undone;
   final CareTask task;
 
-  const UndoTaskResult({
-    required this.undone,
-    required this.task,
-  });
+  const UndoTaskResult({required this.undone, required this.task});
 }
