@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/network/api_exception.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/care_plant.dart';
 import '../../domain/entities/care_task.dart';
-import '../widgets/care_task_card.dart';
+import '../widgets/care_form_sections.dart';
+import '../widgets/care_formatters.dart';
 
 class CareTaskFormPage extends StatefulWidget {
   final List<CarePlant> plants;
@@ -33,7 +35,7 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
   late int _plantId;
   late String _actionType;
   late DateTime _dueDate;
-  late bool _isRepeating;
+  late CareRepeatMode _repeatMode;
   bool _isSubmitting = false;
   String? _formError;
   Map<String, List<String>> _fieldErrors = const {};
@@ -44,12 +46,9 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
     final active = widget.plants.where((p) => p.isActive).toList();
     final existing = widget.existingTask;
     if (existing != null && !active.any((p) => p.id == existing.plantId)) {
-      final matched = widget.plants
-          .where((p) => p.id == existing.plantId)
-          .toList();
-      if (matched.isNotEmpty) {
-        return [...matched, ...active];
-      }
+      final matched =
+          widget.plants.where((p) => p.id == existing.plantId).toList();
+      if (matched.isNotEmpty) return [...matched, ...active];
       return [
         CarePlant(
           id: existing.plantId,
@@ -77,7 +76,12 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
           ? existing.actionType
           : CareActionTypes.watering;
       _dueDate = existing.dueDate;
-      _isRepeating = existing.repeatEvery != null;
+      _repeatMode = switch (existing.repeatEvery) {
+        null => CareRepeatMode.once,
+        1 => CareRepeatMode.daily,
+        7 => CareRepeatMode.weekly,
+        _ => CareRepeatMode.custom,
+      };
       _titleController = TextEditingController(text: existing.title);
       _repeatController = TextEditingController(
         text: existing.repeatEvery?.toString() ?? '3',
@@ -92,7 +96,7 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
       _actionType = CareActionTypes.watering;
       final now = DateTime.now();
       _dueDate = DateTime(now.year, now.month, now.day);
-      _isRepeating = false;
+      _repeatMode = CareRepeatMode.once;
       _titleController = TextEditingController(
         text: CareActionTypes.defaultTitleOf(_actionType),
       );
@@ -112,6 +116,26 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
   String? _serverErrorFor(String field) {
     final errors = _fieldErrors[field];
     return (errors == null || errors.isEmpty) ? null : errors.first;
+  }
+
+  int? get _resolvedRepeatEvery => switch (_repeatMode) {
+        CareRepeatMode.once => null,
+        CareRepeatMode.daily => 1,
+        CareRepeatMode.weekly => 7,
+        CareRepeatMode.custom => int.tryParse(_repeatController.text.trim()),
+      };
+
+  void _selectActionType(String value) {
+    if (_isSubmitting) return;
+    final previousDefault = CareActionTypes.defaultTitleOf(_actionType);
+    setState(() {
+      _actionType = value;
+      if (!_isEditing &&
+          (_titleController.text.trim().isEmpty ||
+              _titleController.text.trim() == previousDefault)) {
+        _titleController.text = CareActionTypes.defaultTitleOf(value);
+      }
+    });
   }
 
   Future<void> _pickDate() async {
@@ -135,15 +159,12 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
     });
     if (!_formKey.currentState!.validate()) return;
 
-    final int? repeatEvery =
-        _isRepeating ? int.tryParse(_repeatController.text.trim()) : null;
-
     final draft = CareTaskDraft(
       plantId: _plantId,
       title: _titleController.text.trim(),
       actionType: _actionType,
       dueDate: _dueDate,
-      repeatEvery: repeatEvery,
+      repeatEvery: _resolvedRepeatEvery,
       instructions: _instructionsController.text.trim(),
     );
 
@@ -173,17 +194,17 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
   @override
   Widget build(BuildContext context) {
     final plants = _availablePlants;
+    final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
+    final actionError = _serverErrorFor('action_type');
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          _isEditing ? 'Edit Tugas Perawatan' : 'Tambah Tugas Perawatan',
-        ),
+        title: Text(_isEditing ? 'Edit tugas' : 'Tugas baru'),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
@@ -192,36 +213,39 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (_formError != null) ...[
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: colors.error.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: colors.error.withValues(alpha: 0.4),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.error_outline, color: colors.error),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                _formError!,
-                                style: TextStyle(color: colors.error),
-                              ),
-                            ),
-                          ],
-                        ),
+                    Text(
+                      'TUGAS PERAWATAN',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: AppColors.muted,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.9,
                       ),
-                      const SizedBox(height: 16),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _isEditing ? 'Edit tugas perawatan' : 'Buat tugas baru',
+                      style: textTheme.headlineMedium?.copyWith(
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Tugas hanya bisa dibuat untuk tanaman aktif.',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: AppColors.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    if (_formError != null) ...[
+                      CareFormErrorBanner(message: _formError!),
+                      const SizedBox(height: 14),
                     ],
+                    const CareFieldLabel('Tanaman', requiredField: true),
+                    const SizedBox(height: 6),
                     DropdownButtonFormField<int>(
                       initialValue: _plantId,
                       isExpanded: true,
                       decoration: InputDecoration(
-                        labelText: 'Tanaman',
                         errorText: _serverErrorFor('plant'),
                       ),
                       items: [
@@ -245,46 +269,30 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
                             },
                     ),
                     const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-                      initialValue: _actionType,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: 'Jenis Tindakan',
-                        errorText: _serverErrorFor('action_type'),
-                      ),
-                      items: [
-                        for (final action in CareActionTypes.all)
-                          DropdownMenuItem<String>(
-                            value: action,
-                            child: Text(CareActionTypes.labelOf(action)),
-                          ),
-                      ],
-                      onChanged: _isSubmitting
-                          ? null
-                          : (value) {
-                              if (value == null) return;
-                              final previousDefault =
-                                  CareActionTypes.defaultTitleOf(_actionType);
-                              setState(() {
-                                _actionType = value;
-                                if (!_isEditing &&
-                                    (_titleController.text.trim().isEmpty ||
-                                        _titleController.text.trim() ==
-                                            previousDefault)) {
-                                  _titleController.text =
-                                      CareActionTypes.defaultTitleOf(value);
-                                }
-                              });
-                            },
+                    const CareFieldLabel('Jenis tindakan', requiredField: true),
+                    const SizedBox(height: 8),
+                    CareActionTypeGrid(
+                      selectedAction: _actionType,
+                      onSelect: _selectActionType,
                     ),
+                    if (actionError != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        actionError,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.error,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 16),
+                    const CareFieldLabel('Judul', requiredField: true),
+                    const SizedBox(height: 6),
                     TextFormField(
                       controller: _titleController,
                       enabled: !_isSubmitting,
                       maxLength: 160,
                       decoration: InputDecoration(
-                        labelText: 'Judul Tugas',
-                        hintText: 'Contoh: Siram pagi',
+                        hintText: 'Contoh: Siram pagi di pangkal batang',
                         errorText: _serverErrorFor('title'),
                       ),
                       validator: (value) {
@@ -294,77 +302,120 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
+                    const CareFieldLabel('Tanggal jadwal', requiredField: true),
+                    const SizedBox(height: 6),
                     InkWell(
                       borderRadius: BorderRadius.circular(12),
                       onTap: _isSubmitting ? null : _pickDate,
                       child: InputDecorator(
                         decoration: InputDecoration(
-                          labelText: 'Tanggal Jatuh Tempo',
-                          suffixIcon: const Icon(Icons.calendar_today_outlined),
+                          prefixIcon: const Icon(Icons.calendar_today_outlined),
                           errorText: _serverErrorFor('due_date'),
                         ),
                         child: Text(formatCareDate(_dueDate)),
                       ),
                     ),
                     const SizedBox(height: 16),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Ulangi secara berkala'),
-                      subtitle: const Text(
-                        'Otomatis buat jadwal berikutnya saat tugas selesai',
-                      ),
-                      value: _isRepeating,
-                      onChanged: _isSubmitting
+                    const CareFieldLabel('Pengulangan'),
+                    const SizedBox(height: 8),
+                    CareRepeatModeSelector(
+                      selected: _repeatMode,
+                      onSelect: _isSubmitting
                           ? null
-                          : (val) => setState(() => _isRepeating = val),
+                          : (mode) => setState(() => _repeatMode = mode),
                     ),
-                    if (_isRepeating) ...[
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _repeatController,
-                        enabled: !_isSubmitting,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        decoration: InputDecoration(
-                          labelText: 'Interval pengulangan (hari)',
-                          hintText: 'Minimal 1 hari',
-                          errorText: _serverErrorFor('repeat_every'),
-                        ),
-                        validator: (value) {
-                          if (!_isRepeating) return null;
-                          final parsed = int.tryParse(value?.trim() ?? '');
-                          if (parsed == null || parsed < 1) {
-                            return 'Masukkan bilangan bulat minimal 1 hari.';
-                          }
-                          return null;
-                        },
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 180),
+                        child: _repeatMode == CareRepeatMode.custom
+                            ? Padding(
+                                key: const ValueKey('custom-interval'),
+                                padding: const EdgeInsets.only(top: 12),
+                                child: TextFormField(
+                                  controller: _repeatController,
+                                  enabled: !_isSubmitting,
+                                  keyboardType: TextInputType.number,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
+                                  decoration: InputDecoration(
+                                    labelText: 'Interval pengulangan (hari)',
+                                    hintText: 'Minimal 1 hari',
+                                    errorText: _serverErrorFor('repeat_every'),
+                                  ),
+                                  validator: (value) {
+                                    if (_repeatMode != CareRepeatMode.custom) {
+                                      return null;
+                                    }
+                                    final parsed = int.tryParse(
+                                      value?.trim() ?? '',
+                                    );
+                                    if (parsed == null || parsed < 1) {
+                                      return 'Masukkan bilangan bulat minimal 1 hari.';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                              )
+                            : const SizedBox.shrink(
+                                key: ValueKey('no-custom-interval'),
+                              ),
                       ),
-                    ],
+                    ),
                     const SizedBox(height: 16),
+                    const CareFieldLabel('Instruksi (opsional)'),
+                    const SizedBox(height: 6),
                     TextFormField(
                       controller: _instructionsController,
                       enabled: !_isSubmitting,
-                      maxLines: 4,
+                      maxLines: 3,
                       decoration: InputDecoration(
-                        labelText: 'Instruksi (opsional)',
                         hintText: 'Apa yang perlu dicek atau dilakukan?',
-                        alignLabelWithHint: true,
                         errorText: _serverErrorFor('instructions'),
                       ),
                     ),
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: _isSubmitting ? null : _submit,
-                      child: _isSubmitting
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(_isEditing ? 'Simpan Perubahan' : 'Simpan Tugas'),
+                    const SizedBox(height: 16),
+                    const CareFinishedPlantsNote(),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: _isSubmitting
+                                ? null
+                                : () => Navigator.of(context).pop(false),
+                            style: OutlinedButton.styleFrom(
+                              shape: const StadiumBorder(),
+                            ),
+                            child: const Text('Batal'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: FilledButton.icon(
+                            onPressed: _isSubmitting ? null : _submit,
+                            style: FilledButton.styleFrom(
+                              shape: const StadiumBorder(),
+                            ),
+                            icon: _isSubmitting
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.check, size: 18),
+                            label: Text(
+                              _isEditing ? 'Simpan perubahan' : 'Simpan tugas',
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
