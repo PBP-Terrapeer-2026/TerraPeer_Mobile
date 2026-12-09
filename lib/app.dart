@@ -82,6 +82,11 @@ class _TerraPeerAppState extends State<TerraPeerApp> {
         title: 'TerraPeer',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(useGoogleFonts: widget.useGoogleFonts),
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, child) {
+          // ignore: deprecated_member_use
+          return MaterialUiCompatibilityBridge(child: child!);
+        },
         routerConfig: _router,
       ),
     );
