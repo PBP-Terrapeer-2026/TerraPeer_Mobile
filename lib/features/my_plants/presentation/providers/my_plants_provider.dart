@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
@@ -34,6 +35,14 @@ class MyPlantsProvider extends ChangeNotifier {
   String? _owner;
   bool _disposed = false;
 
+  /// Bumped whenever the logged-in user changes. Work that started for the
+  /// previous user checks it and drops its result instead of touching this list.
+  int _session = 0;
+
+  /// Plants being deleted or already deleted in this session. A list response
+  /// that left the server before the delete must not bring them back.
+  final Set<int> _hidden = {};
+
   LoadState get state => _state;
   String? get error => _error;
   List<Plant> get plants => List.unmodifiable(_plants);
@@ -41,6 +50,7 @@ class MyPlantsProvider extends ChangeNotifier {
   PlantQuery get query => _query;
   Set<int> get selected => Set.unmodifiable(_selected);
   bool get isSelecting => _selected.isNotEmpty;
+  int get session => _session;
 
   /// Called whenever the logged-in user changes; never shows one account's
   /// plants to the next. Runs while Provider rebuilds, so it does not notify:
@@ -48,6 +58,7 @@ class MyPlantsProvider extends ChangeNotifier {
   void setOwner(String? username) {
     if (username == _owner) return;
     _owner = username;
+    _session++;
     _searchTimer?.cancel();
     _requestId++;
     _state = LoadState.idle;
@@ -56,6 +67,7 @@ class MyPlantsProvider extends ChangeNotifier {
     _stats = PlantStats.empty;
     _query = const PlantQuery();
     _selected.clear();
+    _hidden.clear();
   }
 
   /// Loads the first time the page opens; later visits keep the list.
@@ -73,8 +85,8 @@ class MyPlantsProvider extends ChangeNotifier {
         _repository.fetchPlants(_query),
         _repository.fetchStats(),
       ]);
-      if (request != _requestId) return; // a newer search already answered
-      _plants = results[0] as List<Plant>;
+      if (request != _requestId) return; // a newer search (or another user) already answered
+      _plants = (results[0] as List<Plant>).where((p) => !_hidden.contains(p.id)).toList();
       _stats = results[1] as PlantStats;
       _selected.removeWhere((id) => !_plants.any((p) => p.id == id));
       _state = LoadState.ready;
@@ -105,17 +117,31 @@ class MyPlantsProvider extends ChangeNotifier {
 
   // --- local updates from other pages ---------------------------------------
 
-  /// Puts a new or edited plant into the list without reloading it.
+  /// Puts a new or edited plant into the list.
+  ///
+  /// With the default view (no filters, newest first) the plant is placed
+  /// locally. With filters or another sort order the server decides whether
+  /// and where it belongs, so the list is reloaded instead.
   void upsert(Plant plant) {
+    if (_hidden.contains(plant.id)) return;
+    if (_query.hasFilters || _query.sort != PlantSort.newest) {
+      if (_state != LoadState.idle) unawaited(refresh());
+      return;
+    }
     final index = _plants.indexWhere((p) => p.id == plant.id);
     _plants = index == -1 ? [plant, ..._plants] : ([..._plants]..[index] = plant);
     _notify();
-    unawaited(_refreshStats());
+    unawaited(refreshStats());
   }
 
-  Future<void> _refreshStats() async {
+  /// Reloads only the summary counts, e.g. after a check-in changed whether a
+  /// plant needs attention.
+  Future<void> refreshStats() async {
+    final session = _session;
     try {
-      _stats = await _repository.fetchStats();
+      final stats = await _repository.fetchStats();
+      if (session != _session) return;
+      _stats = stats;
       _notify();
     } on ApiException {
       // Stats are a summary; the list is already correct.
@@ -154,27 +180,41 @@ class MyPlantsProvider extends ChangeNotifier {
   }
 
   Future<void> _deleteOptimistically(Set<int> ids, Future<void> Function() call) async {
-    final before = _plants;
-    final statsBefore = _stats;
-    final removed = _plants.where((p) => ids.contains(p.id)).toList();
+    final session = _session;
+    final removed = <(int, Plant)>[
+      for (var i = 0; i < _plants.length; i++)
+        if (ids.contains(_plants[i].id)) (i, _plants[i]),
+    ];
+    final removedPlants = [for (final (_, plant) in removed) plant];
+    _hidden.addAll(ids);
     _plants = _plants.where((p) => !ids.contains(p.id)).toList();
     _selected.removeAll(ids);
-    _stats = PlantStats(
-      total: _stats.total - removed.length,
-      active: _stats.active - removed.where((p) => !p.isFinished).length,
-      finished: _stats.finished - removed.where((p) => p.isFinished).length,
-      needsAttention: _stats.needsAttention - removed.where((p) => p.needsAttention).length,
-    );
+    _stats = _shiftStats(_stats, removedPlants, -1);
     _notify();
     try {
       await call();
     } on ApiException {
-      _plants = before;
-      _stats = statsBefore;
+      if (session != _session) return; // another user is logged in now; nothing of theirs to restore
+      // Put back only what this call removed; other deletes keep their own state.
+      _hidden.removeAll(ids);
+      final restored = [..._plants];
+      for (final (index, plant) in removed) {
+        restored.insert(math.min(index, restored.length), plant);
+      }
+      _plants = restored;
+      _stats = _shiftStats(_stats, removedPlants, 1);
       _notify();
       rethrow;
     }
+    if (session == _session) unawaited(refreshStats());
   }
+
+  static PlantStats _shiftStats(PlantStats stats, List<Plant> plants, int sign) => PlantStats(
+        total: stats.total + sign * plants.length,
+        active: stats.active + sign * plants.where((p) => !p.isFinished).length,
+        finished: stats.finished + sign * plants.where((p) => p.isFinished).length,
+        needsAttention: stats.needsAttention + sign * plants.where((p) => p.needsAttention).length,
+      );
 
   void _notify() {
     if (!_disposed) notifyListeners();

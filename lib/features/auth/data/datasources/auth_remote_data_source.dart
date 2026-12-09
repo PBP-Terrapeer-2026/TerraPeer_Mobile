@@ -43,7 +43,9 @@ class AuthRemoteDataSource {
   }
 
   /// Revokes the token on the server so a copied token stops working.
-  Future<void> logout() async {
-    await _api.post('/auth/logout/');
+  /// Revokes [token] on the server. The token is passed in because the
+  /// session has already been forgotten on the device when this runs.
+  Future<void> logout({required String token}) async {
+    await _api.post('/auth/logout/', token: token);
   }
 }

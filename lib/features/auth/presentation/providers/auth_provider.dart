@@ -53,8 +53,8 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> logout() async {
     // Leave at once; revoking the token on the server finishes in the
-    // background. Being a guest first also means a 401 from that call
-    // cannot trigger a second logout through [handleUnauthorized].
+    // background. That call sends the old token explicitly and never reports
+    // a 401 to [handleUnauthorized], so it cannot end a newer session.
     final revoking = _repository.logout();
     _setGuest();
     await revoking;

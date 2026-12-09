@@ -1,7 +1,7 @@
 import 'dart:collection';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../network/api_client.dart';
@@ -31,8 +31,15 @@ class AuthenticatedImage extends StatefulWidget {
   static const int _cacheSize = 60;
   static final LinkedHashMap<String, Uint8List> _cache = LinkedHashMap();
 
-  /// Clears cached photos, e.g. after logging out.
-  static void clearCache() => _cache.clear();
+  /// Bumped by [clearCache]; a request that started before it may not cache.
+  static int _generation = 0;
+
+  /// Clears cached photos, e.g. after logging out. Photos still downloading
+  /// for the previous account are not cached when they arrive.
+  static void clearCache() {
+    _generation++;
+    _cache.clear();
+  }
 
   @override
   State<AuthenticatedImage> createState() => _AuthenticatedImageState();
@@ -54,14 +61,18 @@ class _AuthenticatedImageState extends State<AuthenticatedImage> {
   }
 
   Future<Uint8List> _load() async {
+    // Captured first: the widget may show another URL by the time this ends.
+    final url = widget.url;
     final cache = AuthenticatedImage._cache;
-    final cached = cache.remove(widget.url);
+    final cached = cache.remove(url);
     if (cached != null) {
-      cache[widget.url] = cached; // most recently used goes last
+      cache[url] = cached; // most recently used goes last
       return cached;
     }
-    final bytes = await context.read<ApiClient>().getBytes(widget.url);
-    cache[widget.url] = bytes;
+    final generation = AuthenticatedImage._generation;
+    final bytes = await context.read<ApiClient>().getBytes(url);
+    if (generation != AuthenticatedImage._generation) return bytes; // logged out meanwhile
+    cache[url] = bytes;
     while (cache.length > AuthenticatedImage._cacheSize) {
       cache.remove(cache.keys.first);
     }

@@ -155,4 +155,14 @@ void main() {
     expect(const PlantQuery(search: 'x').hasFilters, isTrue);
     expect(const PlantQuery(sort: PlantSort.name).hasFilters, isFalse);
   });
+
+  test('a field with the wrong type is an ApiException, not a crash', () {
+    expect(() => MyPlantsJson.plant({...plantJson, 'name': 42}), throwsA(isA<ApiException>()));
+    expect(() => MyPlantsJson.plant({...plantJson, 'perenual_species_id': '12'}), throwsA(isA<ApiException>()));
+  });
+
+  test('a search of only spaces is not a filter', () {
+    expect(const PlantQuery(search: '   ').hasFilters, isFalse);
+    expect(const PlantQuery(search: '   ').toQueryParameters().containsKey('search'), isFalse);
+  });
 }

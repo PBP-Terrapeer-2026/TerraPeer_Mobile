@@ -34,7 +34,7 @@ class PlantQuery {
   });
 
   bool get hasFilters =>
-      search.isNotEmpty || status != PlantStatusFilter.all || stage != null || health != HealthFilter.all;
+      search.trim().isNotEmpty || status != PlantStatusFilter.all || stage != null || health != HealthFilter.all;
 
   PlantQuery copyWith({
     String? search,

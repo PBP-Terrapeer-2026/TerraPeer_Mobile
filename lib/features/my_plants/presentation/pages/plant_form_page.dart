@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -343,10 +343,11 @@ class _SpeciesFieldState extends State<_SpeciesField> {
     _timer = Timer(_debounce, () async {
       try {
         final results = await repository.searchSpecies(query);
-        if (mounted && _hint != null) setState(() => _hint = null);
+        final current = identical(_pending, completer); // not superseded by newer typing
+        if (mounted && current && _hint != null) setState(() => _hint = null);
         if (!completer.isCompleted) completer.complete(results);
       } on ApiException catch (e) {
-        if (mounted) setState(() => _hint = e.message);
+        if (mounted && identical(_pending, completer)) setState(() => _hint = e.message);
         if (!completer.isCompleted) completer.complete(const []);
       }
     });

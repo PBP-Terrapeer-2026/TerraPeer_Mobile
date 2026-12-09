@@ -42,11 +42,15 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> logout() async {
-    try {
-      await _remote.logout();
-    } on ApiException {
-      // Offline or the token is already invalid: still log out on this device.
-    }
+    final token = await _storage.readToken();
+    // Forget the session on this device first, so a login that finishes while
+    // the server call below is still running can never be cleared by it.
     await _storage.clear();
+    if (token == null) return;
+    try {
+      await _remote.logout(token: token);
+    } on ApiException {
+      // Offline or the token is already invalid: the device is logged out anyway.
+    }
   }
 }

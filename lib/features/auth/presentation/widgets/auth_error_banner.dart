@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Red message box above the login and register forms.
 class AuthErrorBanner extends StatelessWidget {

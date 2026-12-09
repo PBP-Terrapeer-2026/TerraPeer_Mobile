@@ -133,7 +133,7 @@ lib/
 
 - **Responsif:** drawer di ponsel, navigation rail di tablet/layar lebar (≥ 840 px), dengan transisi fade antarhalaman.
 - **Guest** hanya bisa membuka Home, Login, dan Daftar (akun yang dibuat di aplikasi juga bisa dipakai di situs web). Membuka modul lain akan diarahkan ke Login, lalu otomatis kembali ke modul tersebut setelah berhasil masuk.
-- **Token** disimpan di perangkat sehingga pengguna tetap login setelah aplikasi ditutup. Jika server membalas `401` (token kedaluwarsa), pengguna otomatis keluar. Logout juga menghapus token di server (`POST /auth/logout/`), jadi token lama tidak bisa dipakai lagi.
+- **Token** disimpan di perangkat sehingga pengguna tetap login setelah aplikasi ditutup. Jika server membalas `401` (token kedaluwarsa), pengguna otomatis keluar. Logout juga meminta server menghapus token (`POST /auth/logout/`). Jika permintaan itu gagal (misalnya sedang offline), pengguna tetap keluar di perangkat, tetapi token tersebut masih berlaku di server sampai dihapus.
 
 ### Modul My Plants
 

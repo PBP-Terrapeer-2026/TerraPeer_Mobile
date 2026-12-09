@@ -167,4 +167,45 @@ void main() {
     expect(provider.selected, isEmpty);
     expect(provider.query, const PlantQuery());
   });
+
+  test('a refused delete puts back only its own plant', () async {
+    await provider.refresh();
+    repo.gate = Completer<void>();
+    repo.failNextWrite = const ApiException(message: 'Gagal.');
+    final first = provider.deletePlant(1); // refused
+    final second = provider.deletePlant(2); // succeeds
+    expect(provider.plants.map((p) => p.name), ['Selada']);
+
+    repo.gate!.complete();
+    await expectLater(first, throwsA(isA<ApiException>()));
+    await second;
+
+    expect(provider.plants.map((p) => p.name), ['Tomat', 'Selada']);
+    expect(provider.stats.total, 2);
+  });
+
+  test('a delete that fails after another user logs in changes nothing', () async {
+    await provider.refresh();
+    repo.gate = Completer<void>();
+    repo.failNextWrite = const ApiException(message: 'Gagal.');
+    final pending = provider.deletePlant(1);
+
+    provider.setOwner('pengguna-lain');
+    repo.gate!.complete();
+    await pending;
+
+    expect(provider.plants, isEmpty);
+    expect(provider.stats.total, 0);
+  });
+
+  test('with a filter active, an added plant is checked by the server', () async {
+    await provider.applyQuery(const PlantQuery(status: PlantStatusFilter.finished));
+    final before = repo.queries.length;
+
+    provider.upsert(samplePlant(id: 9, name: 'Bayam'));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(repo.queries.length, before + 1);
+    expect(provider.plants.map((p) => p.name), ['Selada']);
+  });
 }

@@ -44,8 +44,10 @@ class ApiClient {
   Future<dynamic> get(String path, {Map<String, String>? query}) =>
       _send('GET', path, query: query);
 
-  Future<dynamic> post(String path, {Object? body, bool authenticated = true}) =>
-      _send('POST', path, body: body, authenticated: authenticated);
+  /// [token] sends that token instead of the stored one, and a 401 then does
+  /// not call [onUnauthorized] (used to revoke a session that already ended).
+  Future<dynamic> post(String path, {Object? body, bool authenticated = true, String? token}) =>
+      _send('POST', path, body: body, authenticated: authenticated, token: token);
 
   Future<dynamic> put(String path, {Object? body}) => _send('PUT', path, body: body);
 
@@ -91,6 +93,7 @@ class ApiClient {
     Object? body,
     Map<String, String>? query,
     bool authenticated = true,
+    String? token,
   }) async {
     var uri = Env.api(path);
     if (query != null && query.isNotEmpty) {
@@ -103,14 +106,14 @@ class ApiClient {
       request.headers['Content-Type'] = 'application/json; charset=utf-8';
       request.body = jsonEncode(body);
     }
-    await _authorize(request, authenticated: authenticated);
-    return _decode(await _execute(request), authenticated: authenticated);
+    await _authorize(request, authenticated: authenticated, token: token);
+    return _decode(await _execute(request), authenticated: authenticated && token == null);
   }
 
-  Future<void> _authorize(http.BaseRequest request, {required bool authenticated}) async {
+  Future<void> _authorize(http.BaseRequest request, {required bool authenticated, String? token}) async {
     if (!authenticated) return;
-    final token = await _tokenStorage.readToken();
-    if (token != null) request.headers['Authorization'] = 'Token $token';
+    final value = token ?? await _tokenStorage.readToken();
+    if (value != null) request.headers['Authorization'] = 'Token $value';
   }
 
   Future<http.Response> _execute(http.BaseRequest request) async {

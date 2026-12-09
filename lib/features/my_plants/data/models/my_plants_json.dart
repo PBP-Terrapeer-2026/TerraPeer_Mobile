@@ -29,6 +29,19 @@ class MyPlantsJson {
 
   static int integer(dynamic value, [int fallback = 0]) => value is int ? value : fallback;
 
+  /// Text field; missing means [fallback], any other type is a bad response.
+  static String text(dynamic value, [String fallback = '']) => optText(value) ?? fallback;
+
+  static String? optText(dynamic value) {
+    if (value == null || value is String) return value as String?;
+    throw const ApiException(message: 'Respons server tidak valid.');
+  }
+
+  static int? optInt(dynamic value) {
+    if (value == null || value is int) return value as int?;
+    throw const ApiException(message: 'Respons server tidak valid.');
+  }
+
   /// Date only (`2026-12-09`), as Django `DateField` expects.
   static String formatDate(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -37,15 +50,15 @@ class MyPlantsJson {
     final j = object(json);
     return Plant(
       id: integer(j['id']),
-      name: j['name'] as String? ?? '',
-      speciesName: j['species_name'] as String? ?? '',
+      name: text(j['name']),
+      speciesName: text(j['species_name']),
       plantedOn: date(j['planted_on']),
-      stage: GrowthStage.fromValue(j['growth_stage'] as String?),
+      stage: GrowthStage.fromValue(optText(j['growth_stage'])),
       daysGrowing: integer(j['days_growing']),
-      notes: j['notes'] as String? ?? '',
-      perenualSpeciesId: j['perenual_species_id'] as int?,
-      coverPhotoUrl: j['cover_photo_url'] as String?,
-      latestCondition: PlantCondition.fromValue(j['latest_condition'] as String?),
+      notes: text(j['notes']),
+      perenualSpeciesId: optInt(j['perenual_species_id']),
+      coverPhotoUrl: optText(j['cover_photo_url']),
+      latestCondition: PlantCondition.fromValue(optText(j['latest_condition'])),
       photoCount: integer(j['photo_count']),
       checkInCount: integer(j['check_in_count']),
     );
@@ -69,10 +82,10 @@ class MyPlantsJson {
     final j = object(json);
     return PlantPhoto(
       id: integer(j['id']),
-      url: j['url'] as String? ?? '',
-      stage: GrowthStage.fromValue(j['stage'] as String?),
-      kind: PhotoKind.fromValue(j['kind'] as String?),
-      caption: j['caption'] as String? ?? '',
+      url: text(j['url']),
+      stage: GrowthStage.fromValue(optText(j['stage'])),
+      kind: PhotoKind.fromValue(optText(j['kind'])),
+      caption: text(j['caption']),
       day: integer(j['day']),
       createdAt: date(j['created_at']),
     );
@@ -80,13 +93,13 @@ class MyPlantsJson {
 
   static CheckIn checkIn(dynamic json) {
     final j = object(json);
-    final condition = PlantCondition.fromValue(j['condition'] as String?);
+    final condition = PlantCondition.fromValue(optText(j['condition']));
     if (condition == null) throw const ApiException(message: 'Kondisi dari server tidak dikenal.');
     final createdAt = date(j['created_at']);
     return CheckIn(
       id: integer(j['id']),
       condition: condition,
-      note: j['note'] as String? ?? '',
+      note: text(j['note']),
       checkedOn: j['checked_on'] == null ? createdAt : date(j['checked_on']),
       createdAt: createdAt,
     );
@@ -106,13 +119,13 @@ class MyPlantsJson {
     final j = object(json);
     return SpeciesSuggestion(
       id: integer(j['id']),
-      name: j['name'] as String? ?? '',
-      scientificName: j['scientific_name'] as String? ?? '',
+      name: text(j['name']),
+      scientificName: text(j['scientific_name']),
     );
   }
 
   static StageSegment _segment(Map<String, dynamic> j) => StageSegment(
-        stage: GrowthStage.fromValue(j['stage'] as String?),
+        stage: GrowthStage.fromValue(optText(j['stage'])),
         start: j['start'] == null ? DateTime(1970) : date(j['start']),
         days: integer(j['days']),
       );
@@ -132,7 +145,7 @@ class MyPlantsJson {
       chapters: [
         for (final c in list(j['chapters'] ?? const []))
           RecapChapter(
-            stage: GrowthStage.fromValue(c['stage'] as String?),
+            stage: GrowthStage.fromValue(optText(c['stage'])),
             day: integer(c['day']),
             photos: [for (final p in list(c['photos'] ?? const [])) photo(p)],
           ),
@@ -143,7 +156,7 @@ class MyPlantsJson {
       healthyPercent: healthy is num ? healthy.round() : null,
       conditions: [
         for (final c in list(j['conditions'] ?? const []))
-          if (PlantCondition.fromValue(c['value'] as String?) case final condition?)
+          if (PlantCondition.fromValue(optText(c['value'])) case final condition?)
             ConditionCount(condition: condition, count: integer(c['count'])),
       ],
     );
