@@ -6,6 +6,7 @@ import '../../../../core/network/api_exception.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/auth_error_banner.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -99,7 +100,7 @@ class _LoginPageState extends State<LoginPage> {
                         duration: const Duration(milliseconds: 200),
                         child: _errorMessage == null
                             ? const SizedBox.shrink()
-                            : _ErrorBanner(key: ValueKey(_errorMessage), message: _errorMessage!),
+                            : AuthErrorBanner(key: ValueKey(_errorMessage), message: _errorMessage!),
                       ),
                       TextFormField(
                         controller: _usernameController,
@@ -147,10 +148,21 @@ class _LoginPageState extends State<LoginPage> {
                             : const Text('Masuk'),
                       ),
                       const SizedBox(height: 16),
-                      Text(
-                        'Belum punya akun? Daftar di situs web TerraPeer.',
-                        textAlign: TextAlign.center,
-                        style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'Belum punya akun?',
+                            style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+                          ),
+                          TextButton(
+                            onPressed: _submitting
+                                ? null
+                                : () => context.go(
+                                    withReturnPath(AppRoutes.register, GoRouterState.of(context).uri)),
+                            child: const Text('Daftar'),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -159,34 +171,6 @@ class _LoginPageState extends State<LoginPage> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ErrorBanner extends StatelessWidget {
-  final String message;
-
-  const _ErrorBanner({super.key, required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colors.errorContainer,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.error_outline, color: colors.onErrorContainer),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(message, style: TextStyle(color: colors.onErrorContainer)),
-          ),
-        ],
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/pages/login_page.dart';
+import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../widgets/app_shell.dart';
 import 'app_destinations.dart';
@@ -36,6 +37,13 @@ GoRouter createAppRouter(AuthProvider auth) {
           child: const LoginPage(),
         ),
       ),
+      GoRoute(
+        path: AppRoutes.register,
+        pageBuilder: (context, state) => fadeTransitionPage(
+          state: state,
+          child: const RegisterPage(),
+        ),
+      ),
       ShellRoute(
         builder: (context, state, child) => AppShell(
           location: state.uri.path,
@@ -64,7 +72,7 @@ String? authRedirect({
 }) {
   if (status == AuthStatus.unknown) return null;
 
-  final isLoginPage = location == AppRoutes.login;
+  final isLoginPage = location == AppRoutes.login || location == AppRoutes.register;
   final isPublic = AppRoutes.publicRoutes.contains(location);
 
   if (status == AuthStatus.guest && !isPublic) {
