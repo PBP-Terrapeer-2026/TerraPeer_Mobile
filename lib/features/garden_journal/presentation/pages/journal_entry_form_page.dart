@@ -37,6 +37,8 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
   JournalWeatherCondition? _weatherCondition;
   String _weatherSummary = '';
   String? _spaceNameOverride;
+  int _weatherRequestId = 0;
+  int _weatherEditRevision = 0;
 
   bool _submitting = false;
   String? _errorMessage;
@@ -58,11 +60,11 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
                 growthStage: existing.plantStage,
                 status: 'active',
               )
-            : (plants.isNotEmpty ? plants.first : null),
+            : null,
       );
       _selectedDate = existing.entryDate;
       _selectedType = existing.entryType;
-      _selectedCondition = existing.condition ?? JournalPlantCondition.normal;
+      _selectedCondition = existing.condition;
       _weatherCondition = existing.weatherCondition;
       _weatherSummary = existing.weatherSummary;
       _titleController = TextEditingController(text: existing.title);
@@ -106,11 +108,19 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
     int plantId, {
     bool applySnapshot = false,
   }) async {
+    final requestId = ++_weatherRequestId;
+    final editRevision = _weatherEditRevision;
+
     final snapshot = await widget.provider.loadPlantWeather(plantId);
 
-    if (!mounted || snapshot == null || _selectedPlant?.id != plantId) {
+    if (!mounted ||
+        requestId != _weatherRequestId ||
+        editRevision != _weatherEditRevision ||
+        _selectedPlant?.id != plantId) {
       return;
     }
+
+    if (snapshot == null) return;
 
     setState(() {
       if (snapshot.spaceName != null && snapshot.spaceName!.isNotEmpty) {
@@ -219,6 +229,7 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
     if (chosen == null || !mounted) return;
 
     setState(() {
+      _weatherRequestId++;
       _selectedPlant = chosen;
       _spaceNameOverride = chosen.spaceName;
       _weatherCondition = null;
@@ -315,6 +326,7 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
 
     if (confirmed == true && mounted) {
       setState(() {
+        _weatherEditRevision++;
         _weatherCondition = tempCondition;
         _weatherSummary = noteController.text.trim();
       });

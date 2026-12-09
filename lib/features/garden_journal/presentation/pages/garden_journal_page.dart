@@ -193,6 +193,24 @@ class _GardenJournalViewState extends State<_GardenJournalView> {
     }
   }
 
+  Future<void> _refreshTimeline() async {
+    final provider = context.read<GardenJournalProvider>();
+
+    await provider.refresh();
+
+    if (!mounted) return;
+
+    final error = provider.errorMessage;
+
+    if (error == null || provider.entries.isEmpty) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(error)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<GardenJournalProvider>();
@@ -228,7 +246,7 @@ class _GardenJournalViewState extends State<_GardenJournalView> {
         label: const Text('New entry'),
       ),
       body: RefreshIndicator(
-        onRefresh: provider.refresh,
+        onRefresh: _refreshTimeline,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
 

@@ -133,35 +133,49 @@ class _JournalEvaluationPageState extends State<JournalEvaluationPage> {
                       },
                     ),
                     const SizedBox(height: 16),
-                    GridView.count(
-                      crossAxisCount: 2,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      childAspectRatio: 1.7,
-                      children: [
-                        _EvalStatCard(
-                          label: 'Journal entries',
-                          value: '${_evaluation!.totalEntries}',
-                          color: AppColors.primary,
-                        ),
-                        _EvalStatCard(
-                          label: 'Harvest entries',
-                          value: '${_evaluation!.harvestCount}',
-                          color: AppColors.clay,
-                        ),
-                        _EvalStatCard(
-                          label: 'Plants recorded',
-                          value: '${_evaluation!.plantCount}',
-                          color: AppColors.moss,
-                        ),
-                        _EvalStatCard(
-                          label: 'Problem entries',
-                          value: '${_evaluation!.problemCount}',
-                          color: AppColors.danger,
-                        ),
-                      ],
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final cardWidth = (constraints.maxWidth - 10) / 2;
+
+                        return Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            SizedBox(
+                              width: cardWidth,
+                              child: _EvalStatCard(
+                                label: 'Journal entries',
+                                value: '${_evaluation!.totalEntries}',
+                                color: AppColors.primary,
+                              ),
+                            ),
+                            SizedBox(
+                              width: cardWidth,
+                              child: _EvalStatCard(
+                                label: 'Harvest entries',
+                                value: '${_evaluation!.harvestCount}',
+                                color: AppColors.clay,
+                              ),
+                            ),
+                            SizedBox(
+                              width: cardWidth,
+                              child: _EvalStatCard(
+                                label: 'Plants recorded',
+                                value: '${_evaluation!.plantCount}',
+                                color: AppColors.moss,
+                              ),
+                            ),
+                            SizedBox(
+                              width: cardWidth,
+                              child: _EvalStatCard(
+                                label: 'Problem entries',
+                                value: '${_evaluation!.problemCount}',
+                                color: AppColors.danger,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 16),
                     Card(
@@ -318,6 +332,7 @@ class _EvalStatCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

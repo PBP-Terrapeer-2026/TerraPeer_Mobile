@@ -26,6 +26,7 @@ class GardenJournalProvider extends ChangeNotifier {
   GardenJournalProvider(this._repository);
 
   bool _disposed = false;
+  int _loadGeneration = 0;
   List<JournalEntry> _entries = const [];
   List<JournalPlant> _plants = const [];
   bool _isLoading = false;
@@ -108,7 +109,7 @@ class GardenJournalProvider extends ChangeNotifier {
 
       final days = _selectedPeriod.days;
       if (days != null) {
-        final cutoff = today.subtract(Duration(days: days));
+        final cutoff = today.subtract(Duration(days: days - 1));
         if (entry.entryDate.isBefore(cutoff)) return false;
       }
 
@@ -136,6 +137,8 @@ class GardenJournalProvider extends ChangeNotifier {
   }
 
   Future<void> loadInitial() async {
+    final requestId = ++_loadGeneration;
+
     _isLoading = true;
     _errorMessage = null;
     _notify();
@@ -145,36 +148,50 @@ class GardenJournalProvider extends ChangeNotifier {
         _repository.listEntries(),
         _repository.listPlants(),
       ]);
-      if (_disposed) return;
+
+      if (_disposed || requestId != _loadGeneration) return;
+
       _entries = results[0] as List<JournalEntry>;
       _plants = results[1] as List<JournalPlant>;
       _errorMessage = null;
     } on ApiException catch (e) {
-      if (_disposed) return;
+      if (_disposed || requestId != _loadGeneration) return;
       _errorMessage = e.message;
     } catch (_) {
-      if (_disposed) return;
+      if (_disposed || requestId != _loadGeneration) return;
       _errorMessage = 'Gagal memuat catatan Garden Journal.';
     } finally {
-      _isLoading = false;
-      _notify();
+      if (!_disposed && requestId == _loadGeneration) {
+        _isLoading = false;
+        _notify();
+      }
     }
   }
 
   Future<void> refresh() async {
+    final requestId = ++_loadGeneration;
+
     try {
       final results = await Future.wait<Object>([
         _repository.listEntries(),
         _repository.listPlants(),
       ]);
-      if (_disposed) return;
+
+      if (_disposed || requestId != _loadGeneration) return;
+
       _entries = results[0] as List<JournalEntry>;
       _plants = results[1] as List<JournalPlant>;
       _errorMessage = null;
       _notify();
     } on ApiException catch (e) {
-      if (_disposed) return;
+      if (_disposed || requestId != _loadGeneration) return;
+
       _errorMessage = e.message;
+      _notify();
+    } catch (_) {
+      if (_disposed || requestId != _loadGeneration) return;
+
+      _errorMessage = 'Gagal memperbarui catatan Garden Journal.';
       _notify();
     }
   }
@@ -219,8 +236,17 @@ class GardenJournalProvider extends ChangeNotifier {
     _notify();
   }
 
+  void _invalidatePendingLoads() {
+    _loadGeneration++;
+    _isLoading = false;
+    _errorMessage = null;
+  }
+
   Future<JournalEntry> createEntry(JournalEntryDraft draft) async {
     final created = await _repository.createEntry(draft);
+
+    _invalidatePendingLoads();
+
     await _refreshQuietly(fallbackAdd: created);
     return created;
   }
@@ -228,8 +254,12 @@ class GardenJournalProvider extends ChangeNotifier {
   Future<JournalEntry> updateEntry(int id, JournalEntryDraft draft) async {
     _busyIds.add(id);
     _notify();
+
     try {
       final updated = await _repository.updateEntry(id, draft);
+
+      _invalidatePendingLoads();
+
       await _refreshQuietly(fallbackReplace: updated);
       return updated;
     } finally {
@@ -241,10 +271,15 @@ class GardenJournalProvider extends ChangeNotifier {
   Future<void> deleteEntry(int id) async {
     _busyIds.add(id);
     _notify();
+
     try {
       await _repository.deleteEntry(id);
+
+      _invalidatePendingLoads();
+
       _entries = _entries.where((e) => e.id != id).toList();
       _notify();
+
       await _refreshQuietly();
     } finally {
       _busyIds.remove(id);
@@ -264,21 +299,30 @@ class GardenJournalProvider extends ChangeNotifier {
     JournalEntry? fallbackAdd,
     JournalEntry? fallbackReplace,
   }) async {
+    final requestId = ++_loadGeneration;
+
     try {
       final fresh = await _repository.listEntries();
-      if (_disposed) return;
+
+      if (_disposed || requestId != _loadGeneration) return;
+
       _entries = fresh;
-      _notify();
+      _errorMessage = null;
     } catch (_) {
-      if (_disposed) return;
+      if (_disposed || requestId != _loadGeneration) return;
+
       if (fallbackAdd != null) {
-        _entries = [fallbackAdd, ..._entries];
+        _entries = [
+          fallbackAdd,
+          ..._entries.where((e) => e.id != fallbackAdd.id),
+        ];
       } else if (fallbackReplace != null) {
         _entries = _entries
             .map((e) => e.id == fallbackReplace.id ? fallbackReplace : e)
             .toList();
       }
-      _notify();
     }
+
+    _notify();
   }
 }

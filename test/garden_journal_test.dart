@@ -42,7 +42,10 @@ class FakeJournalRepository implements JournalRepository {
 
   static List<JournalEntry> _defaultEntries() {
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+
+    final firstDayOfMonth = DateTime(now.year, now.month, 1);
+
+    final secondDayOfMonth = DateTime(now.year, now.month, 2);
     return [
       JournalEntry(
         id: 1,
@@ -50,15 +53,15 @@ class FakeJournalRepository implements JournalRepository {
         plantName: 'Tomato 1',
         plantSpecies: 'Solanum lycopersicum',
         plantStage: 'fruiting',
-        entryDate: today,
+        entryDate: secondDayOfMonth,
         entryType: JournalEntryType.growth,
         title: 'Fruits turning orange',
         notes: 'Two tomatoes turning orange. Leaves look healthy.',
         condition: JournalPlantCondition.normal,
         weatherCondition: JournalWeatherCondition.sunny,
         weatherSummary: '31° · Sunny',
-        createdAt: today,
-        updatedAt: today,
+        createdAt: secondDayOfMonth,
+        updatedAt: secondDayOfMonth,
       ),
       JournalEntry(
         id: 2,
@@ -66,7 +69,7 @@ class FakeJournalRepository implements JournalRepository {
         plantName: 'Basil',
         plantSpecies: 'Ocimum basilicum',
         plantStage: 'growing',
-        entryDate: today.subtract(const Duration(days: 5)),
+        entryDate: firstDayOfMonth,
         entryType: JournalEntryType.harvest,
         title: 'Fresh basil leaves',
         notes: 'Harvested top stems for pasta.',
@@ -75,8 +78,8 @@ class FakeJournalRepository implements JournalRepository {
         harvestUnit: 'grams',
         weatherCondition: JournalWeatherCondition.partlyCloudy,
         weatherSummary: '28° · Partly Cloudy',
-        createdAt: today.subtract(const Duration(days: 5)),
-        updatedAt: today.subtract(const Duration(days: 5)),
+        createdAt: firstDayOfMonth,
+        updatedAt: firstDayOfMonth,
       ),
     ];
   }
