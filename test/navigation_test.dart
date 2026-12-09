@@ -63,9 +63,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Halaman Plant Care sedang dikembangkan.'),
-      findsOneWidget,
-    );
+    // The real Plant Care module opens, with its title in the app bar.
+    expect(find.widgetWithText(AppBar, 'Plant Care'), findsOneWidget);
+    expect(find.text('Halaman Plant Care sedang dikembangkan.'), findsNothing);
   });
 }
