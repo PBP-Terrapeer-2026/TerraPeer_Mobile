@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terrapeer_mobile/core/router/app_destinations.dart';
 import 'package:terrapeer_mobile/core/router/app_routes.dart';
+import 'package:terrapeer_mobile/features/plant_care/presentation/pages/plant_care_page.dart';
 
 import 'helpers/test_app.dart';
 
@@ -10,6 +11,7 @@ void main() {
     await pumpTerraPeer(tester);
 
     expect(find.text('Selamat datang di TerraPeer'), findsOneWidget);
+
     for (final d in moduleDestinations) {
       expect(find.text(d.label), findsOneWidget);
     }
@@ -21,20 +23,28 @@ void main() {
     for (final d in moduleDestinations) {
       await tester.tap(find.byTooltip('Open navigation menu'));
       await tester.pumpAndSettle();
+
       await tester.tap(
         find.descendant(
           of: find.byType(NavigationDrawer),
           matching: find.text(d.label),
         ),
       );
+
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(AppBar, d.label), findsOneWidget);
       expect(find.byType(NavigationDrawer), findsNothing);
-      if (d.path == AppRoutes.myPlants) {
+
+      if (d.label == 'Garden Setup') {
+        expect(find.text('Atur tempat kamu menanam'), findsOneWidget);
+        expect(find.text('Belum ada ruang tanam.'), findsOneWidget);
+      } else if (d.path == AppRoutes.myPlants) {
         expect(find.text('Tomat balkon'), findsOneWidget); // the real module
       } else if (d.label == 'Garden Planning') {
         expect(find.text('Find plants for your city'), findsOneWidget);
+      } else if (d.label == 'Plant Care') {
+        expect(find.byType(PlantCarePage), findsOneWidget);
       }
     }
   });
@@ -61,9 +71,10 @@ void main() {
         matching: find.text('Plant Care'),
       ),
     );
+
     await tester.pumpAndSettle();
 
-    // The real Plant Care module opens, with its title in the app bar.
+    expect(find.byType(PlantCarePage), findsOneWidget);
     expect(find.widgetWithText(AppBar, 'Plant Care'), findsOneWidget);
     expect(find.text('Jadwal hari ini'), findsOneWidget);
   });
