@@ -22,10 +22,8 @@ class CareFieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: AppColors.ink,
-          fontWeight: FontWeight.w600,
-        );
+    final style = Theme.of(context).textTheme.labelLarge
+        ?.copyWith(color: AppColors.ink, fontWeight: FontWeight.w600);
     if (!requiredField) {
       return Text(text, style: style);
     }
@@ -257,8 +255,7 @@ class CareRepeatModeSelector extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.labelSmall?.copyWith(
-                      color:
-                          selected == mode ? AppColors.ink : AppColors.muted,
+                      color: selected == mode ? AppColors.ink : AppColors.muted,
                       fontWeight: selected == mode
                           ? FontWeight.w600
                           : FontWeight.w400,
@@ -326,10 +323,7 @@ class CareFormErrorBanner extends StatelessWidget {
           Icon(Icons.error_outline, color: colors.error),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              message,
-              style: TextStyle(color: colors.error),
-            ),
+            child: Text(message, style: TextStyle(color: colors.error)),
           ),
         ],
       ),

@@ -49,18 +49,14 @@ class JournalPlantAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final kind = _resolveKind();
-    final backdrop = _backdrops[(plantName.hashCode.abs() + index) % _backdrops.length];
+    final backdrop =
+        _backdrops[(plantName.hashCode.abs() + index) % _backdrops.length];
 
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: backdrop,
-        shape: BoxShape.circle,
-      ),
-      child: CustomPaint(
-        painter: _PottedPlantPainter(kind: kind),
-      ),
+      decoration: BoxDecoration(color: backdrop, shape: BoxShape.circle),
+      child: CustomPaint(painter: _PottedPlantPainter(kind: kind)),
     );
   }
 }
@@ -124,9 +120,27 @@ class _PottedPlantPainter extends CustomPainter {
     // Leaves
     _drawLeaf(canvas, Offset(w * 0.34, h * 0.38), -0.6, w * 0.13, leafPaint);
     _drawLeaf(canvas, Offset(w * 0.66, h * 0.34), 0.6, w * 0.13, leafPaint);
-    _drawLeaf(canvas, Offset(w * 0.50, h * 0.23), 0.0, w * 0.12, lightLeafPaint);
-    _drawLeaf(canvas, Offset(w * 0.41, h * 0.52), -0.8, w * 0.10, lightLeafPaint);
-    _drawLeaf(canvas, Offset(w * 0.60, h * 0.50), 0.8, w * 0.10, lightLeafPaint);
+    _drawLeaf(
+      canvas,
+      Offset(w * 0.50, h * 0.23),
+      0.0,
+      w * 0.12,
+      lightLeafPaint,
+    );
+    _drawLeaf(
+      canvas,
+      Offset(w * 0.41, h * 0.52),
+      -0.8,
+      w * 0.10,
+      lightLeafPaint,
+    );
+    _drawLeaf(
+      canvas,
+      Offset(w * 0.60, h * 0.50),
+      0.8,
+      w * 0.10,
+      lightLeafPaint,
+    );
 
     switch (kind) {
       case _PlantKind.tomato:
@@ -140,11 +154,35 @@ class _PottedPlantPainter extends CustomPainter {
       case _PlantKind.flowering:
         final petalPaint = Paint()..color = const Color(0xFFE7B64A);
         final centerPaint = Paint()..color = const Color(0xFFA9513A);
-        _drawFlower(canvas, Offset(w * 0.35, h * 0.33), w * 0.055, petalPaint, centerPaint);
-        _drawFlower(canvas, Offset(w * 0.64, h * 0.30), w * 0.05, petalPaint, centerPaint);
+        _drawFlower(
+          canvas,
+          Offset(w * 0.35, h * 0.33),
+          w * 0.055,
+          petalPaint,
+          centerPaint,
+        );
+        _drawFlower(
+          canvas,
+          Offset(w * 0.64, h * 0.30),
+          w * 0.05,
+          petalPaint,
+          centerPaint,
+        );
       case _PlantKind.herb:
-        _drawLeaf(canvas, Offset(w * 0.44, h * 0.31), -0.35, w * 0.11, leafPaint);
-        _drawLeaf(canvas, Offset(w * 0.57, h * 0.31), 0.35, w * 0.11, leafPaint);
+        _drawLeaf(
+          canvas,
+          Offset(w * 0.44, h * 0.31),
+          -0.35,
+          w * 0.11,
+          leafPaint,
+        );
+        _drawLeaf(
+          canvas,
+          Offset(w * 0.57, h * 0.31),
+          0.35,
+          w * 0.11,
+          leafPaint,
+        );
     }
   }
 
@@ -159,7 +197,11 @@ class _PottedPlantPainter extends CustomPainter {
     canvas.translate(center.dx, center.dy);
     canvas.rotate(angle);
     canvas.drawOval(
-      Rect.fromCenter(center: Offset.zero, width: radius * 1.45, height: radius * 0.8),
+      Rect.fromCenter(
+        center: Offset.zero,
+        width: radius * 1.45,
+        height: radius * 0.8,
+      ),
       paint,
     );
     canvas.restore();

@@ -671,14 +671,13 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
                                         ),
                                       ),
                                     ),
-                                    decoration:
-                                        _inputDecoration(null).copyWith(
-                                          contentPadding:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                                vertical: 14,
-                                              ),
-                                        ),
+                                    decoration: _inputDecoration(null).copyWith(
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 14,
+                                          ),
+                                    ),
                                     items: [
                                       for (final unit in _presetHarvestUnits)
                                         DropdownMenuItem<String>(
@@ -812,8 +811,9 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
                         label: cond.label,
                         selected: _selectedCondition == cond,
                         onTap: () => setState(() {
-                          _selectedCondition =
-                              _selectedCondition == cond ? null : cond;
+                          _selectedCondition = _selectedCondition == cond
+                              ? null
+                              : cond;
                         }),
                       ),
                   ],
@@ -897,10 +897,8 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-        color: AppColors.ink,
-        fontWeight: FontWeight.w700,
-      ),
+      style: Theme.of(context).textTheme.titleSmall
+          ?.copyWith(color: AppColors.ink, fontWeight: FontWeight.w700),
     );
   }
 }
@@ -997,10 +995,8 @@ class _EntryTypePill extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 type.label,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: fg,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(color: fg, fontWeight: FontWeight.w600),
               ),
             ],
           ),

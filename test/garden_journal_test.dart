@@ -455,7 +455,9 @@ void main() {
         );
 
         // Open Unit dropdown and pick a preset first, then switch to custom.
-        await tester.ensureVisible(find.byType(DropdownButtonFormField<String>));
+        await tester.ensureVisible(
+          find.byType(DropdownButtonFormField<String>),
+        );
         await tester.tap(find.byType(DropdownButtonFormField<String>));
         await tester.pumpAndSettle();
         expect(find.text('grams'), findsOneWidget);
@@ -482,54 +484,53 @@ void main() {
       },
     );
 
-    testWidgets(
-      'opens Monthly evaluation screen and navigates months',
-      (tester) async {
-        tester.view.physicalSize = const Size(420, 920);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
+    testWidgets('opens Monthly evaluation screen and navigates months', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(420, 920);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
 
-        final repo = FakeJournalRepository();
-        await tester.pumpWidget(_wrap(GardenJournalPage(repository: repo)));
-        await tester.pumpAndSettle();
+      final repo = FakeJournalRepository();
+      await tester.pumpWidget(_wrap(GardenJournalPage(repository: repo)));
+      await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Monthly evaluation'));
-        await tester.pumpAndSettle();
+      await tester.tap(find.text('Monthly evaluation'));
+      await tester.pumpAndSettle();
 
-        expect(find.text('Monthly evaluation'), findsOneWidget);
-        expect(find.text('Entries'), findsAtLeastNWidgets(1));
-        expect(find.text('Harvests'), findsAtLeastNWidgets(1));
-        expect(find.text('Plants'), findsOneWidget);
-        expect(find.text('Issues'), findsAtLeastNWidgets(1));
-        expect(find.text('Activity by week'), findsOneWidget);
-        expect(find.text('By plant'), findsOneWidget);
+      expect(find.text('Monthly evaluation'), findsOneWidget);
+      expect(find.text('Entries'), findsAtLeastNWidgets(1));
+      expect(find.text('Harvests'), findsAtLeastNWidgets(1));
+      expect(find.text('Plants'), findsOneWidget);
+      expect(find.text('Issues'), findsAtLeastNWidgets(1));
+      expect(find.text('Activity by week'), findsOneWidget);
+      expect(find.text('By plant'), findsOneWidget);
 
-        await tester.scrollUntilVisible(
-          find.text('Highlights'),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        expect(find.text('Highlights'), findsOneWidget);
-        await tester.scrollUntilVisible(
-          find.text("Next month's suggestions"),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        expect(find.text("Next month's suggestions"), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Highlights'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Highlights'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text("Next month's suggestions"),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text("Next month's suggestions"), findsOneWidget);
 
-        // Step back one month with '<' button.
-        await tester.scrollUntilVisible(
-          find.byTooltip('Previous month'),
-          -200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.tap(find.byTooltip('Previous month'));
-        await tester.pumpAndSettle();
-        expect(
-          find.text('No journal entries were recorded this month.'),
-          findsOneWidget,
-        );
-      },
-    );
+      // Step back one month with '<' button.
+      await tester.scrollUntilVisible(
+        find.byTooltip('Previous month'),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byTooltip('Previous month'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('No journal entries were recorded this month.'),
+        findsOneWidget,
+      );
+    });
   });
 }

@@ -26,9 +26,9 @@ class FakeCareTaskRepository implements CareTaskRepository {
     List<CarePlant>? plants,
     List<CareSpace>? spaces,
     this.weatherResponse,
-  })  : tasks = tasks ?? [],
-        plants = plants ?? [],
-        spaces = spaces ?? [];
+  }) : tasks = tasks ?? [],
+       plants = plants ?? [],
+       spaces = spaces ?? [];
 
   @override
   Future<List<CareTask>> listTasks() async {

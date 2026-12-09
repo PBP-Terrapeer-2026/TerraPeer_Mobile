@@ -108,10 +108,7 @@ class _JournalEvaluationPageState extends State<JournalEvaluationPage> {
                           ),
                         ),
                         trailing: selected
-                            ? const Icon(
-                                Icons.check,
-                                color: AppColors.primary,
-                              )
+                            ? const Icon(Icons.check, color: AppColors.primary)
                             : null,
                         onTap: () => Navigator.pop(sheetContext, month),
                       );
@@ -368,7 +365,10 @@ class _JournalEvaluationPageState extends State<JournalEvaluationPage> {
                                 summary: _evaluation!.plantSummary[i],
                               ),
                               if (i < _evaluation!.plantSummary.length - 1)
-                                const Divider(color: AppColors.line, height: 22),
+                                const Divider(
+                                  color: AppColors.line,
+                                  height: 22,
+                                ),
                             ],
                           ],
                         ),

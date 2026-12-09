@@ -305,9 +305,8 @@ class _GardenJournalViewState extends State<_GardenJournalView> {
       );
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -604,8 +603,7 @@ class _GardenJournalViewState extends State<_GardenJournalView> {
                 padding: const EdgeInsets.symmetric(vertical: 28),
                 child: EmptyView(
                   icon: Icons.menu_book_outlined,
-                  message:
-                      'Your garden story starts here.\nRecord a new leaf, flower, harvest, or challenge.',
+                  message: 'Your garden story starts here.\nRecord a new leaf, flower, harvest, or challenge.',
                   action: FilledButton.icon(
                     onPressed: () => _openForm(),
                     icon: const Icon(Icons.add),
@@ -618,8 +616,7 @@ class _GardenJournalViewState extends State<_GardenJournalView> {
                 padding: const EdgeInsets.symmetric(vertical: 28),
                 child: EmptyView(
                   icon: Icons.search_off_outlined,
-                  message:
-                      'No matching entries. Try another search term or clear your filters.',
+                  message: 'No matching entries. Try another search term or clear your filters.',
                   action: OutlinedButton(
                     onPressed: () {
                       _searchController.clear();
@@ -677,9 +674,7 @@ class _FilterPill extends StatelessWidget {
     return Material(
       color: selected ? AppColors.primary : AppColors.surface,
       shape: StadiumBorder(
-        side: BorderSide(
-          color: selected ? AppColors.primary : AppColors.line,
-        ),
+        side: BorderSide(color: selected ? AppColors.primary : AppColors.line),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -718,9 +713,7 @@ class _ActiveFilterTag extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: const Color(0xFFE4EFE3),
-      shape: const StadiumBorder(
-        side: BorderSide(color: AppColors.lineStrong),
-      ),
+      shape: const StadiumBorder(side: BorderSide(color: AppColors.lineStrong)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
         child: Row(

@@ -48,12 +48,7 @@ class JournalTimelineCard extends StatelessWidget {
                   child: Icon(style.icon, size: 17, color: style.foreground),
                 ),
                 const SizedBox(height: 6),
-                Expanded(
-                  child: Container(
-                    width: 1.5,
-                    color: AppColors.line,
-                  ),
-                ),
+                Expanded(child: Container(width: 1.5, color: AppColors.line)),
               ],
             ),
           ),
@@ -279,10 +274,8 @@ class _JournalBadge extends StatelessWidget {
               softWrap: true,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: foreground,
-                fontWeight: FontWeight.w600,
-              ),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: foreground, fontWeight: FontWeight.w600),
             ),
           ),
         ],
