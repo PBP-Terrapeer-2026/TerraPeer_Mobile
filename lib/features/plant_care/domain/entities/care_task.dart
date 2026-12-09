@@ -85,7 +85,14 @@ class CareTask {
 
   bool get isCompleted => status == 'Completed';
   bool get isPending => !isCompleted;
-  bool get isOverdue => overdue;
+  // Tetap akurat melewati pergantian hari lokal meski data dimuat kemarin dengan `overdue == false`.
+  bool get isOverdue {
+    if (isCompleted) return false;
+    if (overdue) return true;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return DateTime(dueDate.year, dueDate.month, dueDate.day).isBefore(today);
+  }
   bool get isPlantActive => plantStatus != 'finished';
 }
 

@@ -29,19 +29,33 @@ class CareWeatherAdvice {
 
 class PlantCareProvider extends ChangeNotifier {
   final CareTaskRepository _repository;
+  final DateTime Function() _now;
 
-  PlantCareProvider(this._repository, {int? initialPlantId})
-      : _selectedPlantId = initialPlantId;
+  static DateTime _defaultNow() => DateTime.now();
+
+  PlantCareProvider(
+    this._repository, {
+    int? initialPlantId,
+    DateTime Function()? now,
+  })  : _selectedPlantId = initialPlantId,
+        _now = now ?? _defaultNow;
 
   bool _disposed = false;
   List<CareTask> _tasks = const [];
   List<CarePlant> _plants = const [];
   List<CareSpace> _spaces = const [];
-  // Cache hasil filter+sort agar tidak dihitung ulang tiap rebuild UI hingga data/filter berubah.
+  // Cache hasil filter+sort beserta hari lokal agar dihitung ulang otomatis saat berganti hari.
   List<CareTask>? _cachedBaseFiltered;
+  DateTime? _cachedFilterDay;
+
+  int _tasksVersion = 0;
+  int _weatherRequestId = 0;
+  Future<void>? _activeTaskSync;
+  bool _needsAnotherSync = false;
 
   bool _isLoading = false;
   String? _errorMessage;
+  String? _syncWarningMessage;
 
   String _searchQuery = '';
   CareStatusFilter _statusFilter = CareStatusFilter.pending;
@@ -62,6 +76,7 @@ class PlantCareProvider extends ChangeNotifier {
   List<CareSpace> get spaces => _spaces;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  String? get syncWarningMessage => _syncWarningMessage;
   String get searchQuery => _searchQuery;
   CareStatusFilter get statusFilter => _statusFilter;
   CareTimeFilter get timeFilter => _timeFilter;
@@ -115,6 +130,14 @@ class PlantCareProvider extends ChangeNotifier {
 
   int get weatherAffectedTaskCount =>
       _baseFilteredTasks().where((t) => weatherAdviceForTask(t) != null).length;
+
+  int get weatherSnoozeTaskCount => _baseFilteredTasks()
+      .where((t) => weatherAdviceForTask(t)?.suggestSnooze == true)
+      .length;
+
+  int get weatherHeatTaskCount => _baseFilteredTasks()
+      .where((t) => weatherAdviceForTask(t)?.tone == CareWeatherAdviceTone.heat)
+      .length;
 
   // Aturan saran cuaca di sisi klien dari prakiraan Open-Meteo (tanpa endpoint ekstra):
   // peluang hujan >= 50% menyarankan tunda tugas outdoor; suhu puncak >= 32°C menyarankan pagi/sore atau tempat teduh.
@@ -210,10 +233,14 @@ class PlantCareProvider extends ChangeNotifier {
 
   // Menggabungkan filter tanaman, tanggal, rentang waktu, jenis tindakan, dan kata kunci lalu mengurutkan jadwal.
   List<CareTask> _baseFilteredTasks() {
-    if (_cachedBaseFiltered != null) return _cachedBaseFiltered!;
-
-    final now = DateTime.now();
+    final now = _now();
     final today = DateTime(now.year, now.month, now.day);
+    if (_cachedBaseFiltered != null &&
+        _cachedFilterDay != null &&
+        isSameCareDay(_cachedFilterDay!, today)) {
+      return _cachedBaseFiltered!;
+    }
+
     final query = _searchQuery.trim().toLowerCase();
 
     final list = _tasks.where((task) {
@@ -251,6 +278,7 @@ class PlantCareProvider extends ChangeNotifier {
       return a.id.compareTo(b.id);
     });
     _cachedBaseFiltered = list;
+    _cachedFilterDay = today;
     return list;
   }
 
@@ -271,7 +299,7 @@ class PlantCareProvider extends ChangeNotifier {
       filteredTasks.where((t) => t.isPending && t.isOverdue).toList();
 
   List<CareTask> get todayTasks {
-    final now = DateTime.now();
+    final now = _now();
     final today = DateTime(now.year, now.month, now.day);
     return filteredTasks
         .where(
@@ -281,7 +309,7 @@ class PlantCareProvider extends ChangeNotifier {
   }
 
   List<CareTask> get upcomingTasks {
-    final now = DateTime.now();
+    final now = _now();
     final today = DateTime(now.year, now.month, now.day);
     return filteredTasks
         .where(
@@ -295,6 +323,7 @@ class PlantCareProvider extends ChangeNotifier {
 
   void _invalidateFilterCache() {
     _cachedBaseFiltered = null;
+    _cachedFilterDay = null;
   }
 
   @override
@@ -313,6 +342,8 @@ class PlantCareProvider extends ChangeNotifier {
     _errorMessage = null;
     _notify();
 
+    final loadVersion = ++_tasksVersion;
+
     try {
       final results = await Future.wait([
         _repository.listTasks(),
@@ -324,35 +355,49 @@ class PlantCareProvider extends ChangeNotifier {
       final loadedSpaces = results[2] as List<CareSpace>;
 
       if (_disposed) return;
-      _tasks = loadedTasks;
       _plants = loadedPlants;
       _spaces = loadedSpaces;
       if (_selectedPlantId != null &&
           !_plants.any((p) => p.id == _selectedPlantId)) {
         _selectedPlantId = null;
       }
+
+      // Jangan timpa _tasks jika ada mutasi yang lebih baru selesai saat loadAll masih berjalan.
+      final bool concurrentMutation = loadVersion != _tasksVersion;
+      if (!concurrentMutation) {
+        _tasks = loadedTasks;
+        _syncWarningMessage = null;
+      }
+      _errorMessage = null;
       _invalidateFilterCache();
       _isLoading = false;
       _notify();
 
+      if (concurrentMutation) {
+        await _reconcileTasksWithServer();
+      }
       await loadWeather();
     } on ApiException catch (e) {
+      if (_disposed) return;
       _errorMessage = e.message;
       _isLoading = false;
       _notify();
     } catch (_) {
+      if (_disposed) return;
       _errorMessage = 'Gagal memuat tugas perawatan. Periksa koneksi internet.';
       _isLoading = false;
       _notify();
     }
   }
 
-  // Mengambil cuaca untuk tanaman target; jika backend mengembalikan 404, banner cuaca disembunyikan dengan aman.
+  // Mengambil cuaca untuk tanaman target dengan guard generasi request agar respons usang tidak menimpa tanaman/ruang terbaru.
   Future<void> loadWeather() async {
+    final requestId = ++_weatherRequestId;
     final target = weatherTargetPlant;
     if (target == null) {
       _weather = null;
       _weatherError = null;
+      _weatherUnavailableOnServer = false;
       _isLoadingWeather = false;
       _notify();
       return;
@@ -365,11 +410,11 @@ class PlantCareProvider extends ChangeNotifier {
 
     try {
       final fetched = await _repository.getWeather(target.id);
-      if (_disposed) return;
+      if (_disposed || requestId != _weatherRequestId) return;
       _weather = fetched;
       _weatherError = null;
     } on ApiException catch (e) {
-      if (_disposed) return;
+      if (_disposed || requestId != _weatherRequestId) return;
       if (e.statusCode == 404) {
         _weatherUnavailableOnServer = true;
         _weatherError = null;
@@ -377,11 +422,13 @@ class PlantCareProvider extends ChangeNotifier {
         _weatherError = e.message;
       }
     } catch (_) {
-      if (_disposed) return;
+      if (_disposed || requestId != _weatherRequestId) return;
       _weatherError = 'Prakiraan cuaca sementara tidak tersedia.';
     } finally {
-      _isLoadingWeather = false;
-      _notify();
+      if (!_disposed && requestId == _weatherRequestId) {
+        _isLoadingWeather = false;
+        _notify();
+      }
     }
   }
 
@@ -463,7 +510,16 @@ class PlantCareProvider extends ChangeNotifier {
 
   Future<CareTask> createTask(CareTaskDraft draft) async {
     final created = await _repository.createTask(draft);
-    await _refreshTasksQuietly(fallbackAdd: created);
+    if (!_disposed) {
+      _tasks = [
+        ..._tasks.where((t) => t.id != created.id),
+        created,
+      ];
+      _tasksVersion++;
+      _invalidateFilterCache();
+      _notify();
+    }
+    await _reconcileTasksWithServer();
     return created;
   }
 
@@ -472,7 +528,13 @@ class PlantCareProvider extends ChangeNotifier {
     _notify();
     try {
       final updated = await _repository.updateTask(id, draft);
-      await _refreshTasksQuietly(fallbackReplace: updated);
+      if (!_disposed) {
+        _tasks = _tasks.map((t) => t.id == id ? updated : t).toList();
+        _tasksVersion++;
+        _invalidateFilterCache();
+        _notify();
+      }
+      await _reconcileTasksWithServer();
       return updated;
     } finally {
       _busyTaskIds.remove(id);
@@ -482,11 +544,11 @@ class PlantCareProvider extends ChangeNotifier {
 
   // Menggeser tanggal tugas ke besok (atau +1 hari bila sudah di masa depan) via PATCH tanpa menghapus tugas.
   Future<CareTask> snoozeTaskToTomorrow(CareTask task) {
-    final now = DateTime.now();
+    final now = _now();
     final today = DateTime(now.year, now.month, now.day);
-    final tomorrow = today.add(const Duration(days: 1));
+    final tomorrow = DateTime(today.year, today.month, today.day + 1);
     final nextDate = task.dueDate.isAfter(today)
-        ? task.dueDate.add(const Duration(days: 1))
+        ? DateTime(task.dueDate.year, task.dueDate.month, task.dueDate.day + 1)
         : tomorrow;
     return restoreTaskDueDate(task, nextDate);
   }
@@ -511,10 +573,13 @@ class PlantCareProvider extends ChangeNotifier {
     _notify();
     try {
       await _repository.deleteTask(id);
-      _tasks = _tasks.where((t) => t.id != id).toList();
-      _invalidateFilterCache();
-      _notify();
-      await _refreshTasksQuietly();
+      if (!_disposed) {
+        _tasks = _tasks.where((t) => t.id != id).toList();
+        _tasksVersion++;
+        _invalidateFilterCache();
+        _notify();
+      }
+      await _reconcileTasksWithServer();
     } finally {
       _busyTaskIds.remove(id);
       _notify();
@@ -526,7 +591,13 @@ class PlantCareProvider extends ChangeNotifier {
     _notify();
     try {
       final result = await _repository.completeTask(id);
-      await _refreshTasksQuietly(fallbackReplace: result.task);
+      if (!_disposed) {
+        _tasks = _tasks.map((t) => t.id == id ? result.task : t).toList();
+        _tasksVersion++;
+        _invalidateFilterCache();
+        _notify();
+      }
+      await _reconcileTasksWithServer();
       return result;
     } finally {
       _busyTaskIds.remove(id);
@@ -539,7 +610,13 @@ class PlantCareProvider extends ChangeNotifier {
     _notify();
     try {
       final result = await _repository.undoTask(id);
-      await _refreshTasksQuietly(fallbackReplace: result.task);
+      if (!_disposed) {
+        _tasks = _tasks.map((t) => t.id == id ? result.task : t).toList();
+        _tasksVersion++;
+        _invalidateFilterCache();
+        _notify();
+      }
+      await _reconcileTasksWithServer();
       return result;
     } finally {
       _busyTaskIds.remove(id);
@@ -547,29 +624,60 @@ class PlantCareProvider extends ChangeNotifier {
     }
   }
 
-  // Sinkronisasi ulang daftar tugas dari server setelah mutasi (agar jadwal berulang baru langsung muncul),
-  // dengan fallback update lokal bila refresh jaringan gagal.
-  Future<void> _refreshTasksQuietly({
-    CareTask? fallbackAdd,
-    CareTask? fallbackReplace,
-  }) async {
-    try {
-      final fresh = await _repository.listTasks();
-      if (_disposed) return;
-      _tasks = fresh;
-      _invalidateFilterCache();
-      _notify();
-    } catch (_) {
-      if (_disposed) return;
-      if (fallbackAdd != null) {
-        _tasks = [..._tasks, fallbackAdd];
-      } else if (fallbackReplace != null) {
-        _tasks = _tasks
-            .map((t) => t.id == fallbackReplace.id ? fallbackReplace : t)
-            .toList();
-      }
-      _invalidateFilterCache();
-      _notify();
+  // Menserialisasi & memversi ulang sinkronisasi server agar GET lama tidak menimpa mutasi yang lebih baru,
+  // serta melakukan retry 1x dan menampilkan peringatan bila rekonsiliasi tugas berulang tetap gagal.
+  Future<void> _reconcileTasksWithServer() async {
+    if (_activeTaskSync != null) {
+      _needsAnotherSync = true;
+      return _activeTaskSync;
     }
+    final syncFuture = _runTaskSyncLoop();
+    _activeTaskSync = syncFuture;
+    try {
+      await syncFuture;
+    } finally {
+      if (identical(_activeTaskSync, syncFuture)) {
+        _activeTaskSync = null;
+      }
+    }
+  }
+
+  Future<void> _runTaskSyncLoop() async {
+    do {
+      _needsAnotherSync = false;
+      final startVersion = _tasksVersion;
+      var synced = false;
+      for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+          final fresh = await _repository.listTasks();
+          if (_disposed) return;
+          if (_tasksVersion != startVersion) {
+            // Mutasi baru terjadi selama GET: buang snapshot usang dan sinkron ulang.
+            _needsAnotherSync = true;
+            synced = true;
+            break;
+          }
+          _tasks = fresh;
+          _syncWarningMessage = null;
+          _errorMessage = null;
+          _invalidateFilterCache();
+          _notify();
+          synced = true;
+          break;
+        } catch (_) {
+          if (_disposed) return;
+          if (_tasksVersion != startVersion) {
+            _needsAnotherSync = true;
+            synced = true;
+            break;
+          }
+        }
+      }
+      if (!synced && !_disposed) {
+        _syncWarningMessage =
+            'Perubahan tersimpan, tetapi sinkronisasi jadwal gagal. Ketuk Muat ulang.';
+        _notify();
+      }
+    } while (_needsAnotherSync && !_disposed);
   }
 }
