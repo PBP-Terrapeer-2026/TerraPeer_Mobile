@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
+import '../../features/my_plants/presentation/my_plants_routes.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../widgets/app_shell.dart';
 import 'app_destinations.dart';
@@ -18,8 +19,8 @@ export 'page_transitions.dart' show fadeTransitionPage;
 /// * The router listens to [auth], so logging in or out (or an expired token)
 ///   moves the user automatically.
 ///
-/// To add a sub-page for a module (e.g. a detail page), add a child route
-/// under that module's [GoRoute] using `routes: [...]`.
+/// Module sub-pages (detail, form) are full-screen routes outside the shell,
+/// e.g. `myPlantsRoutes`, so they get their own app bar with a back button.
 GoRouter createAppRouter(AuthProvider auth) {
   return GoRouter(
     initialLocation: AppRoutes.home,
@@ -60,6 +61,8 @@ GoRouter createAppRouter(AuthProvider auth) {
             ),
         ],
       ),
+      // Full-screen module sub-pages (own app bar with a back button).
+      ...myPlantsRoutes,
     ],
   );
 }

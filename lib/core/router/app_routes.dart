@@ -12,6 +12,12 @@ class AppRoutes {
   static const login = '/login';
   static const register = '/register';
 
+  // My Plants sub-pages.
+  static const myPlantsAdd = '$myPlants/add';
+  static String myPlantDetail(int id) => '$myPlants/$id';
+  static String myPlantEdit(int id) => '$myPlants/$id/edit';
+  static String myPlantRecap(int id) => '$myPlants/$id/recap';
+
   /// Pages a guest (not logged in) may open. Everything else redirects
   /// to [login] and comes back after a successful login.
   static const publicRoutes = {home, login, register};

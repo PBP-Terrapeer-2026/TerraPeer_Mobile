@@ -12,6 +12,10 @@ import 'package:terrapeer_mobile/features/auth/domain/entities/session.dart';
 import 'package:terrapeer_mobile/features/auth/domain/repositories/auth_repository.dart';
 import 'package:terrapeer_mobile/features/auth/presentation/providers/auth_provider.dart';
 
+import 'fake_my_plants_repository.dart';
+
+export 'fake_my_plants_repository.dart';
+
 const phoneSize = Size(400, 900);
 const tabletSize = Size(1200, 900);
 
@@ -78,6 +82,8 @@ Future<AuthProvider> pumpTerraPeer(
   bool loggedIn = true,
   Size size = phoneSize,
   FakeAuthRepository? repository,
+  FakeMyPlantsRepository? myPlants,
+  FakePhotoPicker? photoPicker,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -96,6 +102,8 @@ Future<AuthProvider> pumpTerraPeer(
     apiClient: ApiClient(tokenStorage: InMemoryTokenStorage(), httpClient: fakeHttpClient()),
     auth: auth,
     useGoogleFonts: false,
+    myPlantsRepository: myPlants ?? FakeMyPlantsRepository(),
+    photoPicker: photoPicker ?? FakePhotoPicker(),
   ));
   await tester.pumpAndSettle();
   return auth;

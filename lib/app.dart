@@ -6,6 +6,11 @@ import 'core/network/api_client.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
+import 'features/my_plants/data/datasources/my_plants_remote_data_source.dart';
+import 'features/my_plants/data/repositories/my_plants_repository_impl.dart';
+import 'features/my_plants/domain/repositories/my_plants_repository.dart';
+import 'features/my_plants/presentation/photo_picker.dart';
+import 'features/my_plants/presentation/providers/my_plants_provider.dart';
 
 /// Root widget. Shared services are created in `main.dart` (or by tests)
 /// and handed down with Provider, so every module reads them with
@@ -17,11 +22,17 @@ class TerraPeerApp extends StatefulWidget {
   /// Set to false in widget tests: Google Fonts would try to download fonts.
   final bool useGoogleFonts;
 
+  /// Tests pass fakes; the app uses the real API and the device's camera.
+  final MyPlantsRepository? myPlantsRepository;
+  final PhotoPicker? photoPicker;
+
   const TerraPeerApp({
     super.key,
     required this.apiClient,
     required this.auth,
     this.useGoogleFonts = true,
+    this.myPlantsRepository,
+    this.photoPicker,
   });
 
   @override
@@ -30,6 +41,9 @@ class TerraPeerApp extends StatefulWidget {
 
 class _TerraPeerAppState extends State<TerraPeerApp> {
   late final GoRouter _router = createAppRouter(widget.auth);
+  late final MyPlantsRepository _myPlants =
+      widget.myPlantsRepository ?? MyPlantsRepositoryImpl(MyPlantsRemoteDataSource(widget.apiClient));
+  late final PhotoPicker _photoPicker = widget.photoPicker ?? ImagePickerPhotoPicker();
 
   @override
   void dispose() {
@@ -43,6 +57,14 @@ class _TerraPeerAppState extends State<TerraPeerApp> {
       providers: [
         Provider<ApiClient>.value(value: widget.apiClient),
         ChangeNotifierProvider<AuthProvider>.value(value: widget.auth),
+        Provider<MyPlantsRepository>.value(value: _myPlants),
+        Provider<PhotoPicker>.value(value: _photoPicker),
+        // Lives above the router so the list survives opening a plant and
+        // coming back; cleared whenever a different user logs in.
+        ChangeNotifierProxyProvider<AuthProvider, MyPlantsProvider>(
+          create: (_) => MyPlantsProvider(_myPlants),
+          update: (_, auth, list) => list!..setOwner(auth.username),
+        ),
       ],
       child: MaterialApp.router(
         title: 'TerraPeer',

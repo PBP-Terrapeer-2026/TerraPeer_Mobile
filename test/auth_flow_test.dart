@@ -26,7 +26,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Halaman My Plants sedang dikembangkan.'), findsOneWidget);
+    expect(find.text('Tomat balkon'), findsOneWidget); // My Plants list loaded
   });
 
   testWidgets('empty form shows validation errors without calling the API', (tester) async {

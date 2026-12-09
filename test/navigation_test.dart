@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terrapeer_mobile/core/router/app_destinations.dart';
+import 'package:terrapeer_mobile/core/router/app_routes.dart';
 
 import 'helpers/test_app.dart';
 
@@ -27,7 +28,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(AppBar, d.label), findsOneWidget);
-      expect(find.text('Halaman ${d.label} sedang dikembangkan.'), findsOneWidget);
+      if (d.path == AppRoutes.myPlants) {
+        expect(find.text('Tomat balkon'), findsOneWidget); // the real module, not a placeholder
+      } else {
+        expect(find.text('Halaman ${d.label} sedang dikembangkan.'), findsOneWidget);
+      }
     }
   });
 
@@ -37,7 +42,8 @@ void main() {
     await tester.tap(find.text('My Plants'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Halaman My Plants sedang dikembangkan.'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'My Plants'), findsOneWidget);
+    expect(find.text('Tomat balkon'), findsOneWidget);
   });
 
   testWidgets('tablet: navigation rail replaces the drawer', (tester) async {
