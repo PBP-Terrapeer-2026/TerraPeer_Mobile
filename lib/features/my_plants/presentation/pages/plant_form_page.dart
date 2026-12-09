@@ -255,7 +255,7 @@ class _PlantFormPageState extends State<PlantFormPage> {
                                     color: AppColors.paper,
                                     child: Icon(Icons.image_outlined, color: AppColors.muted),
                                   )
-                                : Image.memory(_photo!.bytes, fit: BoxFit.cover),
+                                : Image.memory(_photo!.bytes, fit: BoxFit.cover, errorBuilder: (context, error, stackTrace) => const ColoredBox(color: AppColors.paper, child: Icon(Icons.broken_image_outlined, color: AppColors.muted))),
                           ),
                         ),
                         const SizedBox(width: 12),

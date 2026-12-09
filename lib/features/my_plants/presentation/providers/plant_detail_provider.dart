@@ -18,7 +18,7 @@ class PlantDetailProvider extends ChangeNotifier {
   /// Kept in sync so the list is already right when the user goes back.
   final MyPlantsProvider? _list;
 
-  PlantDetailProvider(this._repository, this.plantId, {MyPlantsProvider? list}) : _list = list;
+  PlantDetailProvider(this._repository, this.plantId, {this._list});
 
   LoadState _state = LoadState.idle;
   String? _error;

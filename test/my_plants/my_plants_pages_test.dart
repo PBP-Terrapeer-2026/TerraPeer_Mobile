@@ -70,7 +70,10 @@ void main() {
     await pumpTerraPeer(tester, myPlants: repo);
     await openMyPlants(tester);
 
-    await tester.tap(find.widgetWithText(FilterChip, 'Perlu dicek'));
+    final attention = find.widgetWithText(FilterChip, 'Perlu dicek');
+    await tester.ensureVisible(attention);
+    await tester.pumpAndSettle();
+    await tester.tap(attention);
     await tester.pumpAndSettle();
 
     expect(find.text('Tomat'), findsNothing);
@@ -218,6 +221,7 @@ void main() {
 
     expect(repo.calls, ['stage:flowering']);
     expect(repo.plants.single.stage, GrowthStage.flowering);
+    await tester.scrollUntilVisible(find.text('Diari foto (1)'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Diari foto (1)'), findsOneWidget);
   });
 

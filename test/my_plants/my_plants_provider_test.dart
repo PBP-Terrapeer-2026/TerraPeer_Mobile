@@ -15,8 +15,8 @@ void main() {
   setUp(() {
     repo = FakeMyPlantsRepository([
       samplePlant(id: 1, name: 'Tomat'),
-      samplePlant(id: 2, name: 'Cabai', condition: PlantCondition.pests),
-      samplePlant(id: 3, name: 'Selada', stage: GrowthStage.finished),
+      samplePlant(id: 2, name: 'Cabai', species: 'Chili pepper', condition: PlantCondition.pests),
+      samplePlant(id: 3, name: 'Selada', species: 'Lettuce', stage: GrowthStage.finished),
     ]);
     provider = MyPlantsProvider(repo, searchDebounce: const Duration(milliseconds: 10));
   });

@@ -362,7 +362,7 @@ class _PhotoField extends StatelessWidget {
             dimension: 72,
             child: picked == null
                 ? const ColoredBox(color: AppColors.paper, child: Icon(Icons.image_outlined, color: AppColors.muted))
-                : Image.memory(picked.bytes, fit: BoxFit.cover),
+                : Image.memory(picked.bytes, fit: BoxFit.cover, errorBuilder: (context, error, stackTrace) => const ColoredBox(color: AppColors.paper, child: Icon(Icons.broken_image_outlined, color: AppColors.muted))),
           ),
         ),
         const SizedBox(width: 12),
