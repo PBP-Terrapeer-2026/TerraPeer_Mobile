@@ -1,8 +1,12 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter/widgets.dart' show GlobalKey, NavigatorState;
 
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../../features/garden_setup/presentation/pages/growing_space_form_page.dart';
+import '../../features/garden_setup/presentation/pages/growing_space_detail_page.dart';
 import '../../features/garden_planning/presentation/pages/garden_plan_detail_page.dart';
 import '../../features/my_plants/presentation/my_plants_routes.dart';
 import '../widgets/app_shell.dart';
@@ -24,7 +28,10 @@ export 'page_transitions.dart' show fadeTransitionPage;
 /// plan detail) or are full-screen routes outside the shell with their own
 /// back button (My Plants' detail and form, see `myPlantsRoutes`).
 GoRouter createAppRouter(AuthProvider auth) {
+  final rootNavigatorKey = GlobalKey<NavigatorState>();
+
   return GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.home,
     refreshListenable: auth,
     redirect: (context, state) => authRedirect(
@@ -54,19 +61,47 @@ GoRouter createAppRouter(AuthProvider auth) {
                 state: state,
                 child: destination.builder(context),
               ),
-              routes: destination.path == AppRoutes.gardenPlanning
-                  ? [
+              routes: [
+                // Garden Setup routes
+                if (destination.path == AppRoutes.gardenSetup) ...[
+                  GoRoute(
+                    path: 'new',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => const GrowingSpaceFormPage(),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => GrowingSpaceDetailPage(
+                      spaceId:
+                          int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+                    ),
+                    routes: [
                       GoRoute(
-                        path: 'plans/:id',
-                        pageBuilder: (context, state) => fadeTransitionPage(
-                          state: state,
-                          child: GardenPlanDetailPage(
-                            planId: int.parse(state.pathParameters['id']!),
-                          ),
+                        path: 'edit',
+                        parentNavigatorKey: rootNavigatorKey,
+                        builder: (context, state) => GrowingSpaceFormPage(
+                          spaceId:
+                              int.tryParse(state.pathParameters['id'] ?? '') ??
+                              0,
                         ),
                       ),
-                    ]
-                  : const [],
+                    ],
+                  ),
+                ],
+
+                // Garden Planning routes
+                if (destination.path == AppRoutes.gardenPlanning)
+                  GoRoute(
+                    path: 'plans/:id',
+                    pageBuilder: (context, state) => fadeTransitionPage(
+                      state: state,
+                      child: GardenPlanDetailPage(
+                        planId: int.parse(state.pathParameters['id']!),
+                      ),
+                    ),
+                  ),
+              ],
             ),
         ],
       ),
