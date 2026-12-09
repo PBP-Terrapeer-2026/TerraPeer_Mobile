@@ -12,6 +12,7 @@ import '../../domain/entities/location_option.dart';
 import '../providers/garden_setup_provider.dart';
 import '../widgets/garden_setup_scope.dart';
 import '../widgets/growing_space_labels.dart';
+import '../widgets/garden_setup_styles.dart';
 
 class GrowingSpaceFormPage extends StatelessWidget {
   final int? spaceId;
@@ -157,7 +158,7 @@ class _GrowingSpaceFormBodyState extends State<_GrowingSpaceFormBody> {
       name: _nameController.text,
       environment: _environment,
       spaceType: _spaceType,
-      otherSpaceType: _otherTypeController.text,
+      otherSpaceType: _spaceType == 'other' ? _otherTypeController.text : '',
       location: _location!,
       sunlightRange: _sunlight,
       lightExposure: _lightExposure,
@@ -174,6 +175,16 @@ class _GrowingSpaceFormBodyState extends State<_GrowingSpaceFormBody> {
         : await provider.createSpace(input);
 
     if (!mounted || saved == null) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          _isEdit
+              ? 'Perubahan ruang berhasil disimpan.'
+              : 'Ruang tanam berhasil ditambahkan.',
+        ),
+      ),
+    );
 
     if (context.canPop()) {
       context.pop();
@@ -217,6 +228,7 @@ class _GrowingSpaceFormBodyState extends State<_GrowingSpaceFormBody> {
                 padding: const EdgeInsets.all(16),
                 child: FilledButton.icon(
                   onPressed: provider.isSaving ? null : _save,
+                  style: GardenSetupStyles.pillButton,
                   icon: provider.isSaving
                       ? const SizedBox(
                           width: 18,
@@ -264,6 +276,7 @@ class _GrowingSpaceFormBodyState extends State<_GrowingSpaceFormBody> {
                           maxLength: 60,
                           decoration: const InputDecoration(
                             hintText: 'Mis. Balkon selatan',
+                            helperText: 'Beri nama yang mudah kamu kenali.',
                             counterText: '',
                           ),
                           validator: (value) {
@@ -420,14 +433,24 @@ class _GrowingSpaceFormBodyState extends State<_GrowingSpaceFormBody> {
                               children: [
                                 const SizedBox(width: 8),
                                 const Expanded(child: Text('Kapasitas pot')),
-                                IconButton(
+                                IconButton.filledTonal(
                                   onPressed: _capacity > 1
                                       ? () => setState(() => _capacity--)
                                       : null,
                                   icon: const Icon(Icons.remove),
                                 ),
-                                Text('$_capacity'),
-                                IconButton(
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                  child: Text(
+                                    '$_capacity',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleLarge,
+                                  ),
+                                ),
+                                IconButton.filled(
                                   onPressed: _capacity < 100
                                       ? () => setState(() => _capacity++)
                                       : null,
@@ -498,6 +521,8 @@ class _GrowingSpaceFormBodyState extends State<_GrowingSpaceFormBody> {
                 label: Text(entry.value),
                 selected: entry.key == value,
                 selectedColor: AppColors.primary,
+                shape: GardenSetupStyles.pillShape,
+                showCheckmark: false,
                 backgroundColor: AppColors.surface,
                 checkmarkColor: AppColors.onPrimary,
                 labelStyle: TextStyle(

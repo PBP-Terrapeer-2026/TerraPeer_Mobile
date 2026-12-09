@@ -8,6 +8,7 @@ import '../../../../core/widgets/state_views.dart';
 import '../providers/garden_setup_provider.dart';
 import '../widgets/garden_setup_scope.dart';
 import '../widgets/growing_space_labels.dart';
+import '../widgets/garden_setup_styles.dart';
 
 class GrowingSpaceDetailPage extends StatelessWidget {
   final int spaceId;
@@ -82,6 +83,10 @@ class _GrowingSpaceDetailBodyState extends State<_GrowingSpaceDetailBody> {
     if (!mounted) return;
 
     if (deleted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ruang tanam berhasil dihapus.')),
+      );
+
       if (context.canPop()) {
         context.pop();
       } else {
@@ -153,9 +158,7 @@ class _GrowingSpaceDetailBodyState extends State<_GrowingSpaceDetailBody> {
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(18),
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFF3E8C7), Color(0xFFDDE8D3)],
-                        ),
+                        gradient: GardenSetupStyles.headerGradient,
                       ),
                       child: Row(
                         children: [
@@ -176,7 +179,9 @@ class _GrowingSpaceDetailBodyState extends State<_GrowingSpaceDetailBody> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${space.spaceType} · ${space.environment}'
+                                  '${space.spaceType == 'other' ? space.otherSpaceType : GrowingSpaceLabels.spaceTypes[space.spaceType] ?? space.spaceType}'
+                                          ' · '
+                                          '${GrowingSpaceLabels.environments[space.environment] ?? space.environment}'
                                       .toUpperCase(),
                                   style: theme.textTheme.labelSmall,
                                 ),
@@ -203,55 +208,53 @@ class _GrowingSpaceDetailBodyState extends State<_GrowingSpaceDetailBody> {
 
                     _section(
                       context,
-                      'Profil ruang',
-                      Column(
-                        children: [
-                          _info(
-                            Icons.wb_sunny_outlined,
-                            'Sinar matahari',
-                            '${space.sunlightRange} jam/hari',
-                          ),
-                          _info(
-                            Icons.light_mode_outlined,
-                            'Paparan',
-                            GrowingSpaceLabels.lightExposures[space
-                                    .lightExposure] ??
-                                space.lightExposure,
-                          ),
-                          _info(
-                            Icons.water_drop_outlined,
-                            'Akses hujan',
-                            GrowingSpaceLabels.rainAccesses[space.rainAccess] ??
-                                space.rainAccess,
-                          ),
-                          _info(
-                            Icons.grass,
-                            'Media tanam',
-                            GrowingSpaceLabels.growingMedia[space
-                                    .growingMedium] ??
-                                space.growingMedium,
-                          ),
-                          _info(
-                            Icons.inventory_2_outlined,
-                            'Kapasitas',
-                            '${space.potCapacity} pot',
-                          ),
-                          _info(
-                            Icons.schedule,
-                            'Perawatan',
-                            GrowingSpaceLabels.careOptions[space
-                                    .careAvailability] ??
-                                space.careAvailability,
-                          ),
-                          _info(
-                            Icons.check_circle_outline,
-                            'Penyangga',
-                            GrowingSpaceLabels.supportOptions[space
-                                    .supportAvailable] ??
-                                space.supportAvailable,
-                          ),
-                        ],
-                      ),
+                      'Profi l ruang',
+                      _profileGrid([
+                        _info(
+                          Icons.wb_sunny_outlined,
+                          'Sinar matahari',
+                          '${space.sunlightRange} jam/hari',
+                        ),
+                        _info(
+                          Icons.light_mode_outlined,
+                          'Paparan',
+                          GrowingSpaceLabels.lightExposures[space
+                                  .lightExposure] ??
+                              space.lightExposure,
+                        ),
+                        _info(
+                          Icons.water_drop_outlined,
+                          'Akses hujan',
+                          GrowingSpaceLabels.rainAccesses[space.rainAccess] ??
+                              space.rainAccess,
+                        ),
+                        _info(
+                          Icons.grass,
+                          'Media tanam',
+                          GrowingSpaceLabels.growingMedia[space
+                                  .growingMedium] ??
+                              space.growingMedium,
+                        ),
+                        _info(
+                          Icons.inventory_2_outlined,
+                          'Kapasitas',
+                          '${space.potCapacity} pot',
+                        ),
+                        _info(
+                          Icons.schedule,
+                          'Perawatan',
+                          GrowingSpaceLabels.careOptions[space
+                                  .careAvailability] ??
+                              space.careAvailability,
+                        ),
+                        _info(
+                          Icons.check_circle_outline,
+                          'Penyangga',
+                          GrowingSpaceLabels.supportOptions[space
+                                  .supportAvailable] ??
+                              space.supportAvailable,
+                        ),
+                      ]),
                     ),
 
                     const SizedBox(height: 12),
@@ -268,6 +271,7 @@ class _GrowingSpaceDetailBodyState extends State<_GrowingSpaceDetailBody> {
                             '${space.latitude.toStringAsFixed(4)}, '
                                 '${space.longitude.toStringAsFixed(4)}',
                           ),
+                          const SizedBox(height: 8),
                           _info(Icons.schedule, 'Zona waktu', space.timezone),
                         ],
                       ),
@@ -284,10 +288,41 @@ class _GrowingSpaceDetailBodyState extends State<_GrowingSpaceDetailBody> {
                             : space.notes,
                       ),
                     ),
+
+                    const SizedBox(height: 16),
+
+                    FilledButton.icon(
+                      style: GardenSetupStyles.pillButton,
+                      onPressed: () {
+                        context.go(AppRoutes.gardenPlanning);
+                      },
+                      icon: const Icon(Icons.eco_outlined),
+                      label: const Text('Buka Garden Planning'),
+                    ),
+
+                    const SizedBox(height: 16),
                   ],
                 ),
               ),
             ),
+    );
+  }
+
+  Widget _profileGrid(List<Widget> children) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 260 ? 2 : 1;
+
+        final width = (constraints.maxWidth - (columns - 1) * 8) / columns;
+
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final child in children) SizedBox(width: width, child: child),
+          ],
+        );
+      },
     );
   }
 
@@ -308,17 +343,52 @@ class _GrowingSpaceDetailBodyState extends State<_GrowingSpaceDetailBody> {
   }
 
   Widget _info(IconData icon, String label, String value) {
-    return ListTile(
-      dense: true,
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: AppColors.primary),
-      title: Text(label),
-      subtitle: Text(
-        value,
-        style: const TextStyle(
-          fontWeight: FontWeight.w600,
-          color: AppColors.ink,
-        ),
+    final theme = Theme.of(context);
+
+    final Color tint;
+
+    if (icon == Icons.wb_sunny_outlined || icon == Icons.light_mode_outlined) {
+      tint = GardenSetupStyles.outdoorTint;
+    } else if (icon == Icons.water_drop_outlined ||
+        icon == Icons.location_on_outlined) {
+      tint = GardenSetupStyles.indoorTint;
+    } else {
+      tint = GardenSetupStyles.greenTint;
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.paper,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: tint,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, color: AppColors.primary, size: 17),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(color: AppColors.muted),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            value,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: AppColors.ink,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -8,6 +8,7 @@ import '../../../../core/widgets/state_views.dart';
 import '../providers/garden_setup_provider.dart';
 import '../widgets/garden_setup_scope.dart';
 import '../widgets/growing_space_card.dart';
+import '../widgets/garden_setup_styles.dart';
 
 class GardenSetupPage extends StatelessWidget {
   const GardenSetupPage({super.key});
@@ -75,6 +76,7 @@ class _GardenSetupBodyState extends State<_GardenSetupBody> {
         onPressed: () {
           _openPage('${AppRoutes.gardenSetup}/new');
         },
+        shape: const StadiumBorder(),
         icon: const Icon(Icons.add),
         label: const Text('Tambah ruang'),
       ),
@@ -200,6 +202,8 @@ class _GardenSetupBodyState extends State<_GardenSetupBody> {
     return ChoiceChip(
       label: Text(label),
       selected: selected,
+      shape: GardenSetupStyles.pillShape,
+      showCheckmark: false,
       selectedColor: AppColors.primary,
       backgroundColor: AppColors.surface,
       checkmarkColor: AppColors.onPrimary,
@@ -228,19 +232,39 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            CircleAvatar(
-              radius: 16,
-              backgroundColor: const Color(0xFFDDE8D3),
-              child: Icon(icon, size: 18, color: AppColors.primary),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircleAvatar(
+                  radius: 12,
+                  backgroundColor: GardenSetupStyles.greenTint,
+                  child: Icon(icon, size: 14, color: AppColors.primary),
+                ),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('$value', style: theme.textTheme.headlineSmall),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 6),
-            Text('$value', style: Theme.of(context).textTheme.headlineSmall),
-            Text(label, style: Theme.of(context).textTheme.labelSmall),
+            const SizedBox(height: 5),
+            Text(
+              label,
+              maxLines: 1,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: AppColors.muted,
+              ),
+            ),
           ],
         ),
       ),

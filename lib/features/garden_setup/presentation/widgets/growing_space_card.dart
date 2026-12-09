@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'garden_setup_styles.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/growing_space.dart';
 import 'growing_space_labels.dart';
@@ -31,10 +32,10 @@ class GrowingSpaceCard extends StatelessWidget {
         : Icons.wb_sunny_outlined;
 
     final accent = indoor
-        ? const Color(0xFFE0EDF5)
+        ? GardenSetupStyles.indoorTint
         : space.spaceType == 'rooftop'
-        ? const Color(0xFFDDE8D3)
-        : const Color(0xFFF5E7C4);
+        ? GardenSetupStyles.greenTint
+        : GardenSetupStyles.outdoorTint;
 
     return Card(
       child: InkWell(
@@ -63,17 +64,32 @@ class GrowingSpaceCard extends StatelessWidget {
                       children: [
                         Text(
                           space.name,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.ink,
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          location,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: AppColors.muted,
-                          ),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.location_on_outlined,
+                              size: 14,
+                              color: AppColors.muted,
+                            ),
+                            const SizedBox(width: 3),
+                            Expanded(
+                              child: Text(
+                                location,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -122,7 +138,7 @@ class _SpaceTag extends StatelessWidget {
   const _SpaceTag({
     required this.label,
     this.icon,
-    this.background = const Color(0xFFEAE9D8),
+    this.background = GardenSetupStyles.neutralTint,
   });
 
   @override
