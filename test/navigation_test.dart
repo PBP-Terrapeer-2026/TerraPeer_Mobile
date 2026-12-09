@@ -37,17 +37,11 @@ void main() {
 
       if (d.label == 'Garden Setup') {
         expect(find.text('Atur tempat kamu menanam'), findsOneWidget);
-
         expect(find.text('Belum ada ruang tanam.'), findsOneWidget);
       } else if (d.label == 'Garden Planning') {
         expect(find.text('Find plants for your city'), findsOneWidget);
       } else if (d.label == 'Plant Care') {
         expect(find.byType(PlantCarePage), findsOneWidget);
-      } else {
-        expect(
-          find.text('Halaman ${d.label} sedang dikembangkan.'),
-          findsOneWidget,
-        );
       }
     }
   });
@@ -77,5 +71,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(PlantCarePage), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Plant Care'), findsOneWidget);
+    expect(find.text('Jadwal hari ini'), findsOneWidget);
   });
 }

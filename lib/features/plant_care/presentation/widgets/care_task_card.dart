@@ -90,7 +90,10 @@ class _CareTaskCardState extends State<CareTaskCard> {
               onTap: widget.onTap,
               onLongPress: task.isPending ? widget.onLongPress : null,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
+                ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -102,7 +105,9 @@ class _CareTaskCardState extends State<CareTaskCard> {
                               child: SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               ),
                             )
                           : IconButton(
@@ -125,8 +130,8 @@ class _CareTaskCardState extends State<CareTaskCard> {
                                     color: task.isCompleted
                                         ? colors.primary
                                         : (task.isOverdue
-                                            ? colors.error
-                                            : AppColors.primary),
+                                              ? colors.error
+                                              : AppColors.primary),
                                     width: 1.6,
                                   ),
                                 ),
@@ -208,16 +213,19 @@ class _CareTaskCardState extends State<CareTaskCard> {
                                   ),
                                 if (advice != null)
                                   _CardBadgePill(
-                                    icon: advice.tone ==
+                                    icon:
+                                        advice.tone ==
                                             CareWeatherAdviceTone.rain
                                         ? Icons.umbrella_outlined
                                         : Icons.wb_sunny_outlined,
                                     label: advice.badgeText,
-                                    background: advice.tone ==
+                                    background:
+                                        advice.tone ==
                                             CareWeatherAdviceTone.rain
                                         ? const Color(0xFFE3EFF7)
                                         : const Color(0xFFF8ECCE),
-                                    foreground: advice.tone ==
+                                    foreground:
+                                        advice.tone ==
                                             CareWeatherAdviceTone.rain
                                         ? const Color(0xFF235270)
                                         : AppColors.warn,
@@ -243,8 +251,10 @@ class _CareTaskCardState extends State<CareTaskCard> {
                     IconButton(
                       tooltip: 'Detail tugas',
                       onPressed: widget.onTap,
-                      constraints:
-                          const BoxConstraints.tightFor(width: 34, height: 34),
+                      constraints: const BoxConstraints.tightFor(
+                        width: 34,
+                        height: 34,
+                      ),
                       padding: EdgeInsets.zero,
                       style: IconButton.styleFrom(
                         backgroundColor: AppColors.paper.withValues(alpha: 0.7),
@@ -304,10 +314,8 @@ class _CardBadgePill extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: foreground,
-                    fontWeight: FontWeight.w600,
-                  ),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: foreground, fontWeight: FontWeight.w600),
             ),
           ),
         ],
