@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/test_app.dart';
@@ -28,9 +28,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Halaman My Plants sedang dikembangkan.'),
+        find.text('Tomat balkon'),
         findsOneWidget,
-      );
+      ); // My Plants list loaded
     },
   );
 

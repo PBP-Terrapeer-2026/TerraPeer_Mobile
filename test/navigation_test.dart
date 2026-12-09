@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terrapeer_mobile/core/router/app_destinations.dart';
+import 'package:terrapeer_mobile/core/router/app_routes.dart';
 import 'package:terrapeer_mobile/features/plant_care/presentation/pages/plant_care_page.dart';
 
 import 'helpers/test_app.dart';
@@ -38,6 +39,8 @@ void main() {
       if (d.label == 'Garden Setup') {
         expect(find.text('Atur tempat kamu menanam'), findsOneWidget);
         expect(find.text('Belum ada ruang tanam.'), findsOneWidget);
+      } else if (d.path == AppRoutes.myPlants) {
+        expect(find.text('Tomat balkon'), findsOneWidget); // the real module
       } else if (d.label == 'Garden Planning') {
         expect(find.text('Find plants for your city'), findsOneWidget);
       } else if (d.label == 'Plant Care') {
@@ -52,7 +55,8 @@ void main() {
     await tester.tap(find.text('My Plants'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Halaman My Plants sedang dikembangkan.'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'My Plants'), findsOneWidget);
+    expect(find.text('Tomat balkon'), findsOneWidget);
   });
 
   testWidgets('tablet: navigation rail replaces the drawer', (tester) async {
