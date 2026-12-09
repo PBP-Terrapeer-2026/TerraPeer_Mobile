@@ -42,6 +42,7 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
 
   bool get _isEditing => widget.existingTask != null;
 
+  // Tugas baru hanya boleh untuk tanaman aktif; saat edit, tanaman asli tetap ditampilkan meski statusnya selesai.
   List<CarePlant> get _availablePlants {
     final active = widget.plants.where((p) => p.isActive).toList();
     final existing = widget.existingTask;
@@ -118,6 +119,7 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
     return (errors == null || errors.isEmpty) ? null : errors.first;
   }
 
+  // Memetakan 4 pill UI pengulangan (`Sekali`, `Harian`, `Mingguan`, `Tiap N hari`) ke integer `repeat_every` Django.
   int? get _resolvedRepeatEvery => switch (_repeatMode) {
         CareRepeatMode.once => null,
         CareRepeatMode.daily => 1,
@@ -125,6 +127,7 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
         CareRepeatMode.custom => int.tryParse(_repeatController.text.trim()),
       };
 
+  // Mengisi judul default otomatis saat ganti jenis tindakan, selama pengguna belum mengubah judulnya sendiri.
   void _selectActionType(String value) {
     if (_isSubmitting) return;
     final previousDefault = CareActionTypes.defaultTitleOf(_actionType);
@@ -152,6 +155,7 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
     }
   }
 
+  // Validasi form di klien dulu, kirim draft ke API, lalu tampilkan error per-field DRF jika server menolak.
   Future<void> _submit() async {
     setState(() {
       _formError = null;

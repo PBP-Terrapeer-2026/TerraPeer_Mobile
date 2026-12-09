@@ -2,25 +2,28 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/care_task.dart';
+import '../providers/plant_care_provider.dart';
 import 'care_formatters.dart';
 
 class CareTaskCard extends StatefulWidget {
   final CareTask task;
   final String plantName;
-  final bool rainExpected;
+  final CareWeatherAdvice? weatherAdvice;
   final bool isBusy;
   final VoidCallback onTap;
   final VoidCallback onToggleCompletion;
+  final VoidCallback? onSnooze;
   final VoidCallback? onLongPress;
 
   const CareTaskCard({
     super.key,
     required this.task,
     required this.plantName,
-    this.rainExpected = false,
+    this.weatherAdvice,
     required this.isBusy,
     required this.onTap,
     required this.onToggleCompletion,
+    this.onSnooze,
     this.onLongPress,
   });
 
@@ -35,6 +38,7 @@ class _CareTaskCardState extends State<CareTaskCard> {
   @override
   Widget build(BuildContext context) {
     final task = widget.task;
+    final advice = task.isPending ? widget.weatherAdvice : null;
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
     final visual = CareActionVisual.from(task.actionType, colors);
@@ -45,10 +49,13 @@ class _CareTaskCardState extends State<CareTaskCard> {
       if (task.repeatEvery != null) task.repeatLabel,
     ];
 
+    final bool showBadges = task.isOverdue || advice != null;
+
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
+      // Animasi sentuhan (scale saat ditekan di Android) & efek hover halus (Web/Desktop) berdurasi 140-200ms.
       child: AnimatedScale(
         scale: _pressed ? 0.988 : 1.0,
         duration: const Duration(milliseconds: 140),
@@ -85,6 +92,7 @@ class _CareTaskCardState extends State<CareTaskCard> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     SizedBox(
                       width: 40,
@@ -122,6 +130,7 @@ class _CareTaskCardState extends State<CareTaskCard> {
                                     width: 1.6,
                                   ),
                                 ),
+                                // Lingkaran centang beranimasi saat status tugas berubah selesai / batal selesai.
                                 child: AnimatedSwitcher(
                                   duration: const Duration(milliseconds: 180),
                                   switchInCurve: Curves.easeOutBack,
@@ -179,57 +188,57 @@ class _CareTaskCardState extends State<CareTaskCard> {
                             overflow: TextOverflow.ellipsis,
                             style: textTheme.bodySmall?.copyWith(
                               fontWeight: FontWeight.w400,
-                              color: task.isOverdue
-                                  ? colors.error
-                                  : AppColors.muted,
+                              color: AppColors.muted,
                             ),
                           ),
-                          if (widget.rainExpected && task.isPending) ...[
-                            const SizedBox(height: 3),
-                            Text(
-                              'Hujan diperkirakan — cek tanah dulu',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.labelSmall?.copyWith(
-                                color: const Color(0xFF367093),
-                                fontWeight: FontWeight.w500,
-                              ),
+                          // Baris pill status di bawah subtitle (Terlambat, Saran cuaca, Tunda besok) agar tidak sempit di kanan.
+                          if (showBadges) ...[
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (task.isOverdue)
+                                  const _CardBadgePill(
+                                    icon: Icons.error_outline,
+                                    label: 'Terlambat',
+                                    background: Color(0xFFF6E2DF),
+                                    foreground: AppColors.danger,
+                                  ),
+                                if (advice != null)
+                                  _CardBadgePill(
+                                    icon: advice.tone ==
+                                            CareWeatherAdviceTone.rain
+                                        ? Icons.umbrella_outlined
+                                        : Icons.wb_sunny_outlined,
+                                    label: advice.badgeText,
+                                    background: advice.tone ==
+                                            CareWeatherAdviceTone.rain
+                                        ? const Color(0xFFE3EFF7)
+                                        : const Color(0xFFF8ECCE),
+                                    foreground: advice.tone ==
+                                            CareWeatherAdviceTone.rain
+                                        ? const Color(0xFF235270)
+                                        : AppColors.warn,
+                                  ),
+                                if (advice != null &&
+                                    advice.suggestSnooze &&
+                                    widget.onSnooze != null)
+                                  _CardBadgePill(
+                                    icon: Icons.snooze_outlined,
+                                    label: 'Tunda besok',
+                                    background: AppColors.paper,
+                                    foreground: AppColors.primary,
+                                    borderColor: AppColors.primary,
+                                    onTap: widget.onSnooze,
+                                  ),
+                              ],
                             ),
                           ],
                         ],
                       ),
                     ),
-                    if (task.isOverdue) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF6E2DF),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.error_outline,
-                              size: 12,
-                              color: AppColors.danger,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Terlambat',
-                              style: textTheme.labelSmall?.copyWith(
-                                color: AppColors.danger,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
                     const SizedBox(width: 8),
                     IconButton(
                       tooltip: 'Detail tugas',
@@ -254,6 +263,62 @@ class _CareTaskCardState extends State<CareTaskCard> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _CardBadgePill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color background;
+  final Color foreground;
+  final Color? borderColor;
+  final VoidCallback? onTap;
+
+  const _CardBadgePill({
+    required this.icon,
+    required this.label,
+    required this.background,
+    required this.foreground,
+    this.borderColor,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pill = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(10),
+        border: borderColor == null ? null : Border.all(color: borderColor!),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: foreground),
+          const SizedBox(width: 4),
+          // Flexible menjaga label pill terpotong rapi (`ellipsis`) dan tidak overflow di layar sempit.
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (onTap == null) return pill;
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: pill,
     );
   }
 }

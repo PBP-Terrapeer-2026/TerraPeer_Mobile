@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/care_task.dart';
+import '../providers/plant_care_provider.dart';
 import 'care_formatters.dart';
 
 class CareTaskDetailSheet extends StatefulWidget {
   final CareTask task;
   final String plantName;
   final String plantSpecies;
-  final bool rainExpected;
+  final CareWeatherAdvice? weatherAdvice;
   final Future<void> Function() onComplete;
   final Future<void> Function() onUndo;
   final Future<void> Function() onEdit;
@@ -20,7 +21,7 @@ class CareTaskDetailSheet extends StatefulWidget {
     required this.task,
     required this.plantName,
     required this.plantSpecies,
-    this.rainExpected = false,
+    this.weatherAdvice,
     required this.onComplete,
     required this.onUndo,
     required this.onEdit,
@@ -145,33 +146,49 @@ class _CareTaskDetailSheetState extends State<CareTaskDetailSheet> {
                 label: 'Diselesaikan pada',
                 value: formatCareTimestamp(task.completedAt!),
               ),
-            if (widget.rainExpected && task.isPending) ...[
+            if (widget.weatherAdvice != null && task.isPending) ...[
               const SizedBox(height: 4),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE4EEF5),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFCFE0EC)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.umbrella_outlined,
-                      size: 18,
-                      color: Color(0xFF367093),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Hujan diperkirakan turun hari ini. Pertimbangkan menunda penyiraman luar ruangan ke besok.',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: const Color(0xFF355046),
-                        ),
+              Builder(
+                builder: (context) {
+                  final advice = widget.weatherAdvice!;
+                  final isRain = advice.tone == CareWeatherAdviceTone.rain;
+                  return Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isRain
+                          ? const Color(0xFFE4EEF5)
+                          : const Color(0xFFFAF0D7),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isRain
+                            ? const Color(0xFFCFE0EC)
+                            : const Color(0xFFE5D2A3),
                       ),
                     ),
-                  ],
-                ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          isRain
+                              ? Icons.umbrella_outlined
+                              : Icons.wb_sunny_outlined,
+                          size: 18,
+                          color: isRain
+                              ? const Color(0xFF235270)
+                              : AppColors.warn,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            advice.detailMessage,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: const Color(0xFF355046),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 10),
             ],

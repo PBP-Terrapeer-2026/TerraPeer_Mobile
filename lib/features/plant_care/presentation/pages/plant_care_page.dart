@@ -20,10 +20,8 @@ import '../widgets/care_weather_card.dart';
 import '../widgets/care_week_calendar.dart';
 import 'care_task_form_page.dart';
 
-/// Entry page of the Plant Care module.
-///
-/// Uses the group's [AppShell] for navigation and AppBar; only renders
-/// the Plant Care body content.
+/// Halaman utama modul Plant Care yang tampil di dalam [AppShell] bersama milik tim.
+/// Mendukung `initialPlantId` dan `openNewTask` untuk integrasi langsung dari My Plants / Home.
 class PlantCarePage extends StatelessWidget {
   final CareTaskRepository? repository;
   final int? initialPlantId;
@@ -119,6 +117,7 @@ class _PlantCareViewState extends State<_PlantCareView> {
     }
   }
 
+  // Menyelesaikan tugas via API lalu menampilkan SnackBar dengan tombol 1-ketuk `Urungkan`.
   Future<void> _handleComplete(PlantCareProvider provider, CareTask task) async {
     try {
       final result = await provider.completeTask(task.id);
@@ -151,6 +150,7 @@ class _PlantCareViewState extends State<_PlantCareView> {
     }
   }
 
+  // Menyimpan tanggal lama sebelum ditunda ke besok agar `Urungkan` bisa mengembalikannya tepat seperti semula.
   Future<void> _handleSnooze(PlantCareProvider provider, CareTask task) async {
     final previousDate = task.dueDate;
     try {
@@ -207,7 +207,7 @@ class _PlantCareViewState extends State<_PlantCareView> {
         task: task,
         plantName: provider.plantNameFor(task),
         plantSpecies: provider.plantSpeciesFor(task),
-        rainExpected: provider.isRainExpectedForTask(task),
+        weatherAdvice: provider.weatherAdviceForTask(task),
         onComplete: () => _handleComplete(provider, task),
         onUndo: () => _handleUndo(provider, task),
         onEdit: () => _openEditForm(provider, task),
@@ -255,6 +255,7 @@ class _PlantCareViewState extends State<_PlantCareView> {
         provider.selectedPlantId != null ||
         provider.actionFilter.isNotEmpty;
 
+    // Menggunakan Stack agar FAB `+ Tambah tugas` melayang di kanan bawah tanpa membuat Scaffold kedua di dalam AppShell.
     return Stack(
       children: [
         RefreshIndicator(
@@ -296,6 +297,7 @@ class _PlantCareViewState extends State<_PlantCareView> {
                       weather: provider.weather,
                       spaces: provider.spaces,
                       selectedDate: provider.selectedDate,
+                      affectedTaskCount: provider.weatherAffectedTaskCount,
                       isLoading: provider.isLoadingWeather,
                       errorMessage: provider.weatherError,
                       unavailableOnServer: provider.weatherUnavailableOnServer,
@@ -346,6 +348,7 @@ class _PlantCareViewState extends State<_PlantCareView> {
                                     provider.setSearchQuery('');
                                     return;
                                   }
+                                  // Debounce 300ms supaya pencarian tidak memfilter ulang pada setiap ketikan.
                                   _debounce = Timer(
                                     const Duration(milliseconds: 300),
                                     () => provider.setSearchQuery(value),
@@ -404,6 +407,7 @@ class _PlantCareViewState extends State<_PlantCareView> {
     );
   }
 
+  // Mengelompokkan tugas menjadi bagian TERLAMBAT, HARI INI, MENDATANG, dan SELESAI sesuai tab status aktif.
   List<Widget> _buildTaskSections(PlantCareProvider provider) {
     if (provider.filteredTasks.isEmpty) {
       return [_buildEmptyState(provider)];
@@ -481,9 +485,12 @@ class _PlantCareViewState extends State<_PlantCareView> {
         CareTaskCard(
           task: tasks[i],
           plantName: provider.plantNameFor(tasks[i]),
-          rainExpected: provider.isRainExpectedForTask(tasks[i]),
+          weatherAdvice: provider.weatherAdviceForTask(tasks[i]),
           isBusy: provider.isTaskBusy(tasks[i].id),
           onTap: () => _openDetail(provider, tasks[i]),
+          onSnooze: tasks[i].isPending
+              ? () => _handleSnooze(provider, tasks[i])
+              : null,
           onLongPress: tasks[i].isPending
               ? () => _handleSnooze(provider, tasks[i])
               : null,
@@ -603,11 +610,16 @@ class _HeroHeader extends StatelessWidget {
                 : AppColors.surface,
             side: const BorderSide(color: AppColors.line),
           ),
-          icon: Icon(
-            Icons.tune,
-            color: (filtersOpen || provider.hasActiveFilters)
-                ? colors.primary
-                : AppColors.ink,
+          icon: Badge(
+            isLabelVisible: provider.hasActiveFilters,
+            backgroundColor: AppColors.clay,
+            smallSize: 8,
+            child: Icon(
+              Icons.search,
+              color: (filtersOpen || provider.hasActiveFilters)
+                  ? colors.primary
+                  : AppColors.ink,
+            ),
           ),
         ),
       ],
