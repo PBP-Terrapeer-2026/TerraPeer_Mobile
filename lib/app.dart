@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'features/garden_setup/data/datasources/garden_setup_remote_data_source.dart';
+import 'features/garden_setup/data/repositories/garden_setup_repository_impl.dart';
+import 'features/garden_setup/domain/repositories/garden_setup_repository.dart';
 import 'core/network/api_client.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
@@ -42,7 +45,14 @@ class _TerraPeerAppState extends State<TerraPeerApp> {
     return MultiProvider(
       providers: [
         Provider<ApiClient>.value(value: widget.apiClient),
+
         ChangeNotifierProvider<AuthProvider>.value(value: widget.auth),
+
+        Provider<GardenSetupRepository>(
+          create: (context) => GardenSetupRepositoryImpl(
+            GardenSetupRemoteDataSource(context.read<ApiClient>()),
+          ),
+        ),
       ],
       child: MaterialApp.router(
         title: 'TerraPeer',
