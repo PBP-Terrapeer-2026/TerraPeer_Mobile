@@ -333,5 +333,119 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.lastAssignedSpaceId, 10);
     });
+
+    testWidgets(
+        'refresh failure surfaces inline alert while keeping tasks visible, unmatched date drops forecast, and long space picker scrolls',
+        (tester) async {
+      final manySpaces = [
+        balcony,
+        for (var i = 1; i <= 15; i++)
+          CareSpace(
+            id: 100 + i,
+            name: 'Ruang Tanam $i',
+            city: 'Depok',
+            region: 'West Java',
+            country: 'Indonesia',
+            timezone: 'Asia/Jakarta',
+          ),
+      ];
+      final nextWeekDay = DateTime(today.year, today.month, today.day + 7);
+      final repo = FakeCareTaskRepository(
+        plants: [tomato],
+        spaces: manySpaces,
+        tasks: [
+          CareTask(
+            id: 1,
+            plantId: 1,
+            plantName: 'Cherry Tomato',
+            plantSpecies: 'Solanum lycopersicum',
+            plantStatus: 'active',
+            title: 'Siram tomat pot',
+            actionType: 'Watering',
+            dueDate: today,
+            repeatEvery: null,
+            repeatLabel: 'Does not repeat',
+            instructions: '',
+            status: 'Pending',
+            completedAt: null,
+            overdue: false,
+          ),
+          CareTask(
+            id: 2,
+            plantId: 1,
+            plantName: 'Cherry Tomato',
+            plantSpecies: 'Solanum lycopersicum',
+            plantStatus: 'active',
+            title: 'Pangkas minggu depan',
+            actionType: 'Pruning',
+            dueDate: nextWeekDay,
+            repeatEvery: null,
+            repeatLabel: 'Does not repeat',
+            instructions: '',
+            status: 'Pending',
+            completedAt: null,
+            overdue: false,
+          ),
+        ],
+        weatherResponse: CareWeather(
+          plantId: 1,
+          plantName: 'Cherry Tomato',
+          space: balcony,
+          state: 'ready',
+          demo: false,
+          days: [
+            CareWeatherDay(
+              date: today,
+              low: 23,
+              high: 27,
+              rain: 80,
+              mm: 7.5,
+              label: 'Rainy',
+              style: 'rainy',
+              icon: 'rain',
+            ),
+          ],
+        ),
+      );
+
+      await pumpPlantCarePage(tester, repo);
+
+      // Selecting a week outside forecast range clears today's rain summary instead of substituting today's forecast.
+      await tester.tap(find.byTooltip('Pekan berikutnya'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('${nextWeekDay.day}').first);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Peluang hujan 80% · Penyiraman luar mungkin belum perlu.'),
+        findsNothing,
+      );
+
+      // Long growing-space picker scrolls smoothly without RenderFlex overflow.
+      await tester.tap(find.text('Prakiraan Cuaca · Cherry Tomato'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ubah lokasi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Lokasi Cuaca untuk Cherry Tomato'), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      // Failing pull-to-refresh preserves visible tasks AND shows inline error banner.
+      await tester.tap(find.byTooltip('Pekan sebelumnya'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ActionChip));
+      await tester.pumpAndSettle();
+
+      repo.failList = true;
+      await tester.fling(
+        find.byType(ListView).first,
+        const Offset(0, 300),
+        1000,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Siram tomat pot'), findsOneWidget);
+      expect(find.text('Server error.'), findsOneWidget);
+      expect(find.text('Muat ulang'), findsOneWidget);
+    });
   });
 }
