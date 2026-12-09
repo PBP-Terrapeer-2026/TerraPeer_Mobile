@@ -33,12 +33,17 @@ class ApiClient {
   Future<dynamic> get(String path, {Map<String, String>? query}) =>
       _send('GET', path, query: query);
 
-  Future<dynamic> post(String path, {Object? body, bool authenticated = true}) =>
-      _send('POST', path, body: body, authenticated: authenticated);
+  Future<dynamic> post(
+    String path, {
+    Object? body,
+    bool authenticated = true,
+  }) => _send('POST', path, body: body, authenticated: authenticated);
 
-  Future<dynamic> put(String path, {Object? body}) => _send('PUT', path, body: body);
+  Future<dynamic> put(String path, {Object? body}) =>
+      _send('PUT', path, body: body);
 
-  Future<dynamic> patch(String path, {Object? body}) => _send('PATCH', path, body: body);
+  Future<dynamic> patch(String path, {Object? body}) =>
+      _send('PATCH', path, body: body);
 
   Future<dynamic> delete(String path) => _send('DELETE', path);
 

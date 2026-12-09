@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../../features/garden_planning/presentation/pages/garden_plan_detail_page.dart';
 import '../widgets/app_shell.dart';
 import 'app_destinations.dart';
 import 'app_routes.dart';
@@ -29,16 +30,12 @@ GoRouter createAppRouter(AuthProvider auth) {
     routes: [
       GoRoute(
         path: AppRoutes.login,
-        pageBuilder: (context, state) => fadeTransitionPage(
-          state: state,
-          child: const LoginPage(),
-        ),
+        pageBuilder: (context, state) =>
+            fadeTransitionPage(state: state, child: const LoginPage()),
       ),
       ShellRoute(
-        builder: (context, state, child) => AppShell(
-          location: state.uri.path,
-          child: child,
-        ),
+        builder: (context, state, child) =>
+            AppShell(location: state.uri.path, child: child),
         routes: [
           for (final destination in allDestinations)
             GoRoute(
@@ -47,6 +44,19 @@ GoRouter createAppRouter(AuthProvider auth) {
                 state: state,
                 child: destination.builder(context),
               ),
+              routes: destination.path == AppRoutes.gardenPlanning
+                  ? [
+                      GoRoute(
+                        path: 'plans/:id',
+                        pageBuilder: (context, state) => fadeTransitionPage(
+                          state: state,
+                          child: GardenPlanDetailPage(
+                            planId: int.parse(state.pathParameters['id']!),
+                          ),
+                        ),
+                      ),
+                    ]
+                  : const [],
             ),
         ],
       ),
@@ -66,7 +76,10 @@ String? authRedirect({
   final isPublic = AppRoutes.publicRoutes.contains(location);
 
   if (status == AuthStatus.guest && !isPublic) {
-    return Uri(path: AppRoutes.login, queryParameters: {'from': fullUri.toString()}).toString();
+    return Uri(
+      path: AppRoutes.login,
+      queryParameters: {'from': fullUri.toString()},
+    ).toString();
   }
   if (status == AuthStatus.authenticated && isLoginPage) {
     final from = fullUri.queryParameters['from'];
@@ -89,7 +102,10 @@ CustomTransitionPage<void> fadeTransitionPage({
     transitionDuration: const Duration(milliseconds: 250),
     reverseTransitionDuration: const Duration(milliseconds: 200),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+      );
       return FadeTransition(
         opacity: curved,
         child: SlideTransition(

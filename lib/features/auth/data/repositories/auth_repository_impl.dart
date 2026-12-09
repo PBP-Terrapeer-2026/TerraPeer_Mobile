@@ -10,8 +10,14 @@ class AuthRepositoryImpl implements AuthRepository {
   const AuthRepositoryImpl({required this._remote, required this._storage});
 
   @override
-  Future<Session> login({required String username, required String password}) async {
-    final token = await _remote.obtainToken(username: username, password: password);
+  Future<Session> login({
+    required String username,
+    required String password,
+  }) async {
+    final token = await _remote.obtainToken(
+      username: username,
+      password: password,
+    );
     await _storage.save(token: token, username: username);
     return Session(username: username, token: token);
   }

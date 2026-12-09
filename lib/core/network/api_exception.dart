@@ -22,9 +22,9 @@ class ApiException implements Exception {
   });
 
   const ApiException.network()
-      : statusCode = null,
-        message = 'Tidak dapat terhubung ke server. Periksa koneksi internet.',
-        fieldErrors = const {};
+    : statusCode = null,
+      message = 'Tidak dapat terhubung ke server. Periksa koneksi internet.',
+      fieldErrors = const {};
 
   bool get isUnauthorized => statusCode == 401;
   bool get isNetworkError => statusCode == null;
@@ -58,7 +58,11 @@ class ApiException implements Exception {
         }
       });
       message ??= fields.isNotEmpty ? fields.values.first.first : fallback;
-      return ApiException(statusCode: statusCode, message: message!, fieldErrors: fields);
+      return ApiException(
+        statusCode: statusCode,
+        message: message!,
+        fieldErrors: fields,
+      );
     }
 
     if (decoded is List) {

@@ -81,7 +81,10 @@ final List<AppDestination> moduleDestinations = [
   ),
 ];
 
-final List<AppDestination> allDestinations = [homeDestination, ...moduleDestinations];
+final List<AppDestination> allDestinations = [
+  homeDestination,
+  ...moduleDestinations,
+];
 
 /// Index of the destination that owns [location] (also matches sub-routes,
 /// e.g. `/my-plants/12` selects My Plants).
