@@ -132,8 +132,23 @@ lib/
 ### Navigasi dan autentikasi
 
 - **Responsif:** drawer di ponsel, navigation rail di tablet/layar lebar (≥ 840 px), dengan transisi fade antarhalaman.
-- **Guest** hanya bisa membuka Home dan Login. Membuka modul lain akan diarahkan ke Login, lalu otomatis kembali ke modul tersebut setelah berhasil masuk.
-- **Token** disimpan di perangkat sehingga pengguna tetap login setelah aplikasi ditutup. Jika server membalas `401` (token kedaluwarsa), pengguna otomatis keluar.
+- **Guest** hanya bisa membuka Home, Login, dan Daftar (akun yang dibuat di aplikasi juga bisa dipakai di situs web). Membuka modul lain akan diarahkan ke Login, lalu otomatis kembali ke modul tersebut setelah berhasil masuk.
+- **Token** disimpan di perangkat sehingga pengguna tetap login setelah aplikasi ditutup. Jika server membalas `401` (token kedaluwarsa), pengguna otomatis keluar. Logout juga menghapus token di server (`POST /auth/logout/`), jadi token lama tidak bisa dipakai lagi.
+
+### Modul My Plants
+
+| Halaman | Route | Isi |
+| --- | --- | --- |
+| Daftar tanaman | `/my-plants` | Ringkasan (total, aktif, selesai, perlu dicek), pencarian, filter status/tahap/kesehatan, urutan, hapus dengan geser, pilih banyak lalu hapus sekaligus |
+| Tambah | `/my-plants/add` | Form dengan saran spesies dari katalog Perenual (lewat server, API key tidak ada di aplikasi) dan foto pertama opsional |
+| Detail | `/my-plants/:id` | Tahap pertumbuhan (ganti tahap wajib foto), check-in harian sekali ketuk, diari foto |
+| Edit | `/my-plants/:id/edit` | Mengubah nama, spesies, tanggal tanam, catatan |
+| Rekap | `/my-plants/:id/recap` | Lama tiap tahap, foto per tahap, awal vs sekarang, persentase check-in sehat |
+
+- **Optimistic UI:** check-in, hapus check-in, hapus foto, hapus tanaman, dan hapus massal langsung terlihat; jika server menolak, perubahan dikembalikan ke posisi semula dan pesannya ditampilkan.
+- **Query efisien:** pencarian dan filter dikirim ke server (dengan debounce), dan respons lama yang datang terlambat tidak menimpa hasil yang lebih baru.
+- **Foto terlindungi:** foto hanya bisa diunduh dengan token pemiliknya (`AuthenticatedImage`), token tidak pernah dikirim ke host lain, dan cache foto dikosongkan saat logout.
+- Data tiap akun dipisah: daftar tanaman dikosongkan saat pengguna lain login.
 
 ### Memanggil API dari modul
 
@@ -152,7 +167,9 @@ flutter analyze
 flutter test
 ```
 
-Test mencakup navigasi (drawer, navigation rail, kartu Home), alur login (validasi form, kredensial salah, redirect kembali ke modul, logout, token kedaluwarsa), aturan redirect, dan parser error DRF.
+Test mencakup navigasi (drawer, navigation rail, kartu Home), alur login dan daftar (validasi form, kredensial salah, username terpakai, redirect kembali ke modul, logout, token kedaluwarsa), aturan redirect, parser error DRF, `ApiClient` (multipart, foto terlindungi, 401), dan modul My Plants: parser JSON, provider (debounce, filter, rollback optimistic, hapus massal, pemisahan akun), serta widget test tiap halaman dengan repository palsu.
+
+GitHub Actions (`.github/workflows/flutter.yml`) menjalankan `flutter analyze` dan `flutter test --coverage` pada setiap pull request.
 
 ## Aturan Kolaborasi
 
@@ -172,12 +189,13 @@ Tim memakai alat AI sebagai asisten, bukan pengganti pemahaman. Semua perubahan 
 ### Base template, My Plants — Muhammad Farel Ammar
 
 - **Alat:** Claude (Anthropic).
-- **Penggunaan:** membantu menyusun base template aplikasi (struktur folder per modul, tema dari design token situs web, routing `go_router` dengan drawer/navigation rail responsif, widget state bersama, widget test) dan README.
+- **Penggunaan:** membantu menyusun base template aplikasi (struktur folder per modul, tema dari design token situs web, routing `go_router` dengan drawer/navigation rail responsif, widget state bersama, widget test), modul My Plants (lapisan domain/data/presentation, optimistic UI, upload foto multipart, test), halaman daftar akun, dan README.
 - **Strategi prompt:** memberikan ketentuan tugas dan rubrik secara lengkap, meminta perubahan kecil yang di-commit bertahap dengan Conventional Commits, dan meminta setiap perubahan dibuktikan dengan `flutter analyze` dan `flutter test` di mesin sendiri.
 - **Keterbatasan yang ditemukan dan perbaikan manual:**
   - Kode awal belum pernah dikompilasi oleh AI; `google_fonts` 9 ternyata membangun helper `TextTheme`-nya di atas paket `material_ui` yang tipenya berbeda dari `TextTheme` Flutter, sehingga tema diubah untuk menerapkan font per `TextStyle`.
   - Kartu modul di halaman Home awalnya memakai tinggi tetap dan overflow 4 px; ditemukan oleh widget test lalu diganti menjadi grid yang tingginya mengikuti konten.
   - AI tidak memiliki akses push ke GitHub; semua push, review, dan merge dilakukan anggota tim.
+  - Lingkungan AI tidak bisa mengunduh Flutter SDK, jadi kode My Plants ditulis tanpa dikompilasi; hasilnya diverifikasi dengan `flutter analyze` dan `flutter test` di mesin sendiri serta di GitHub Actions sebelum di-merge.
 
 ### Garden Setup — Jotham Seanvedi Takin Allo
 
