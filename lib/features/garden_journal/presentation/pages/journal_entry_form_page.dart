@@ -25,6 +25,16 @@ class JournalEntryFormPage extends StatefulWidget {
 }
 
 class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
+  static const _customUnitValue = '__custom__';
+  static const List<String> _presetHarvestUnits = [
+    'grams',
+    'kilograms',
+    'pieces',
+    'bunches',
+    'leaves',
+    'cups',
+  ];
+
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;
   late final TextEditingController _notesController;
@@ -34,6 +44,7 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
   JournalPlant? _selectedPlant;
   late DateTime _selectedDate;
   late JournalEntryType _selectedType;
+  String? _selectedUnitOption;
   JournalPlantCondition? _selectedCondition;
   JournalWeatherCondition? _weatherCondition;
   String _weatherSummary = '';
@@ -76,9 +87,22 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
                   .replaceFirst(RegExp(r'\.?0+$'), '')
             : '',
       );
-      _harvestUnitController = TextEditingController(
-        text: existing.harvestUnit,
+
+      final existingUnit = existing.harvestUnit.trim();
+      final matchedPreset = _presetHarvestUnits.cast<String?>().firstWhere(
+        (u) => u?.toLowerCase() == existingUnit.toLowerCase(),
+        orElse: () => null,
       );
+      if (matchedPreset != null) {
+        _selectedUnitOption = matchedPreset;
+        _harvestUnitController = TextEditingController(text: matchedPreset);
+      } else if (existingUnit.isNotEmpty) {
+        _selectedUnitOption = _customUnitValue;
+        _harvestUnitController = TextEditingController(text: existingUnit);
+      } else {
+        _selectedUnitOption = null;
+        _harvestUnitController = TextEditingController();
+      }
     } else {
       _selectedPlant = plants.isNotEmpty ? plants.first : null;
       final now = DateTime.now();
@@ -233,7 +257,7 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
                       controller: noteController,
                       decoration: const InputDecoration(
                         labelText: 'Weather summary',
-                        hintText: 'e.g. Sunny, 31°C',
+                        hintText: 'e.g., Sunny, 31°C',
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -281,8 +305,14 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
     if (!_formKey.currentState!.validate()) return;
 
     double? harvestQty;
+    var resolvedHarvestUnit = '';
     if (_selectedType == JournalEntryType.harvest) {
       harvestQty = double.tryParse(_harvestQtyController.text.trim());
+      if (_selectedUnitOption == _customUnitValue) {
+        resolvedHarvestUnit = _harvestUnitController.text.trim();
+      } else {
+        resolvedHarvestUnit = _selectedUnitOption ?? '';
+      }
     }
 
     final draft = JournalEntryDraft(
@@ -293,9 +323,7 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
       notes: _notesController.text.trim(),
       condition: _selectedCondition,
       harvestQuantity: harvestQty,
-      harvestUnit: _selectedType == JournalEntryType.harvest
-          ? _harvestUnitController.text.trim()
-          : '',
+      harvestUnit: resolvedHarvestUnit,
       weatherCondition: _weatherCondition,
       weatherSummary: _weatherSummary.trim(),
     );
@@ -492,7 +520,7 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
                 TextFormField(
                   controller: _titleController,
                   textInputAction: TextInputAction.next,
-                  decoration: _inputDecoration('Fruits turning orange'),
+                  decoration: _inputDecoration('e.g., Fruits turning orange'),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Please enter a title.';
@@ -517,7 +545,7 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
                     maxLength,
                   }) => null,
                   decoration: _inputDecoration(
-                    'Two tomatoes turning orange. Leaves look healthy.',
+                    'e.g., Two tomatoes turning orange. Leaves look healthy.',
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
@@ -574,6 +602,7 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
+                              flex: 10,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -591,7 +620,7 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
                                         const TextInputType.numberWithOptions(
                                           decimal: true,
                                         ),
-                                    decoration: _inputDecoration('120'),
+                                    decoration: _inputDecoration('e.g., 120'),
                                     validator: (value) {
                                       if (_selectedType !=
                                           JournalEntryType.harvest) {
@@ -611,6 +640,7 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
                             ),
                             const SizedBox(width: 10),
                             Expanded(
+                              flex: 12,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -622,15 +652,105 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
                                     ),
                                   ),
                                   const SizedBox(height: 6),
-                                  TextFormField(
-                                    controller: _harvestUnitController,
-                                    decoration: _inputDecoration('gram'),
+                                  DropdownButtonFormField<String>(
+                                    key: ValueKey(_selectedUnitOption),
+                                    initialValue: _selectedUnitOption,
+                                    isExpanded: true,
+                                    dropdownColor: AppColors.surface,
+                                    icon: const Icon(
+                                      Icons.keyboard_arrow_down,
+                                      color: AppColors.muted,
+                                    ),
+                                    hint: Text(
+                                      'Select unit',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: AppColors.muted.withValues(
+                                          alpha: 0.72,
+                                        ),
+                                      ),
+                                    ),
+                                    decoration:
+                                        _inputDecoration(null).copyWith(
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 14,
+                                              ),
+                                        ),
+                                    items: [
+                                      for (final unit in _presetHarvestUnits)
+                                        DropdownMenuItem<String>(
+                                          value: unit,
+                                          child: Text(
+                                            unit,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      const DropdownMenuItem<String>(
+                                        value: _customUnitValue,
+                                        child: Text(
+                                          'Other (custom)',
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _selectedUnitOption = value;
+                                        if (value != null &&
+                                            value != _customUnitValue) {
+                                          _harvestUnitController.text = value;
+                                        } else if (value == _customUnitValue &&
+                                            _presetHarvestUnits.contains(
+                                              _harvestUnitController.text
+                                                  .trim(),
+                                            )) {
+                                          _harvestUnitController.clear();
+                                        }
+                                      });
+                                    },
                                   ),
                                 ],
                               ),
                             ),
                           ],
                         ),
+                        if (_selectedUnitOption == _customUnitValue) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            'Custom unit',
+                            style: textTheme.labelMedium?.copyWith(
+                              color: AppColors.ink,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          TextFormField(
+                            controller: _harvestUnitController,
+                            maxLength: 30,
+                            buildCounter: (
+                              _, {
+                              required currentLength,
+                              required isFocused,
+                              maxLength,
+                            }) => null,
+                            decoration: _inputDecoration(
+                              'e.g., baskets, pods, oz',
+                            ),
+                            validator: (value) {
+                              if (_selectedType != JournalEntryType.harvest ||
+                                  _selectedUnitOption != _customUnitValue) {
+                                return null;
+                              }
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Please enter a custom unit.';
+                              }
+                              return null;
+                            },
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -745,10 +865,10 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
     );
   }
 
-  InputDecoration _inputDecoration(String hint) {
+  InputDecoration _inputDecoration(String? hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: AppColors.muted),
+      hintStyle: TextStyle(color: AppColors.muted.withValues(alpha: 0.72)),
       filled: true,
       fillColor: AppColors.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),

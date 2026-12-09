@@ -315,25 +315,26 @@ void main() {
         expect(find.text('31° · Sunny'), findsOneWidget);
         expect(find.text('Save entry'), findsOneWidget);
 
-        // Select Harvest reveals Harvest yield fields.
+        // Select Harvest reveals Harvest yield fields with unit dropdown.
         await tester.tap(find.text('Harvest'));
         await tester.pumpAndSettle();
         expect(find.text('Harvest yield'), findsOneWidget);
         expect(find.text('Quantity'), findsOneWidget);
         expect(find.text('Unit'), findsOneWidget);
+        expect(find.text('Select unit'), findsOneWidget);
 
         // Switch to Pest / Disease, enter title & notes, select condition, save.
         await tester.tap(find.text('Pest / Disease'));
         await tester.pumpAndSettle();
 
         await tester.enterText(
-          find.widgetWithText(TextFormField, 'Fruits turning orange'),
+          find.widgetWithText(TextFormField, 'e.g., Fruits turning orange'),
           'Spot on lower leaf',
         );
         await tester.enterText(
           find.widgetWithText(
             TextFormField,
-            'Two tomatoes turning orange. Leaves look healthy.',
+            'e.g., Two tomatoes turning orange. Leaves look healthy.',
           ),
           'Trimmed one yellow leaf.',
         );
@@ -411,6 +412,73 @@ void main() {
           find.text('Journal entry successfully deleted.'),
           findsOneWidget,
         );
+      },
+    );
+
+    testWidgets(
+      'supports preset and custom harvest units when creating harvest entry',
+      (tester) async {
+        tester.view.physicalSize = const Size(420, 920);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        final repo = FakeJournalRepository();
+        await tester.pumpWidget(_wrap(GardenJournalPage(repository: repo)));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('New entry'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Harvest'));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'e.g., Fruits turning orange'),
+          'Weekend basket harvest',
+        );
+        await tester.enterText(
+          find.widgetWithText(
+            TextFormField,
+            'e.g., Two tomatoes turning orange. Leaves look healthy.',
+          ),
+          'Picked ripe cherry tomatoes.',
+        );
+
+        await tester.scrollUntilVisible(
+          find.text('Select unit'),
+          150,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'e.g., 120'),
+          '3',
+        );
+
+        // Open Unit dropdown and pick a preset first, then switch to custom.
+        await tester.ensureVisible(find.byType(DropdownButtonFormField<String>));
+        await tester.tap(find.byType(DropdownButtonFormField<String>));
+        await tester.pumpAndSettle();
+        expect(find.text('grams'), findsOneWidget);
+        expect(find.text('kilograms'), findsOneWidget);
+        expect(find.text('Other (custom)'), findsOneWidget);
+
+        await tester.tap(find.text('Other (custom)').last);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Custom unit'), findsOneWidget);
+        await tester.ensureVisible(
+          find.widgetWithText(TextFormField, 'e.g., baskets, pods, oz'),
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'e.g., baskets, pods, oz'),
+          'baskets',
+        );
+
+        await tester.tap(find.text('Save entry'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Weekend basket harvest'), findsOneWidget);
+        expect(find.text('3 baskets'), findsOneWidget);
       },
     );
 
