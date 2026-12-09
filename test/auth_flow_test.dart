@@ -13,23 +13,30 @@ void main() {
     expect(find.byIcon(Icons.login), findsOneWidget);
   });
 
-  testWidgets('guest opening a module is sent to login, then back to that module',
-      (tester) async {
-    await pumpTerraPeer(tester, loggedIn: false);
+  testWidgets(
+    'guest opening a module is sent to login, then back to that module',
+    (tester) async {
+      await pumpTerraPeer(tester, loggedIn: false);
 
-    await tester.tap(find.text('My Plants'));
-    await tester.pumpAndSettle();
-    expect(find.text('Selamat datang kembali'), findsOneWidget);
+      await tester.tap(find.text('My Plants'));
+      await tester.pumpAndSettle();
+      expect(find.text('Selamat datang kembali'), findsOneWidget);
 
-    await tester.enterText(field('Username'), 'farel');
-    await tester.enterText(field('Password'), 'rahasia123');
-    await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
-    await tester.pumpAndSettle();
+      await tester.enterText(field('Username'), 'farel');
+      await tester.enterText(field('Password'), 'rahasia123');
+      await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Halaman My Plants sedang dikembangkan.'), findsOneWidget);
-  });
+      expect(
+        find.text('Halaman My Plants sedang dikembangkan.'),
+        findsOneWidget,
+      );
+    },
+  );
 
-  testWidgets('empty form shows validation errors without calling the API', (tester) async {
+  testWidgets('empty form shows validation errors without calling the API', (
+    tester,
+  ) async {
     final repo = FakeAuthRepository();
     await pumpTerraPeer(tester, repository: repo);
     await tester.tap(find.byIcon(Icons.login));
@@ -43,7 +50,9 @@ void main() {
     expect(repo.loginCalls, 0);
   });
 
-  testWidgets('wrong password shows an error and stays on login', (tester) async {
+  testWidgets('wrong password shows an error and stays on login', (
+    tester,
+  ) async {
     await pumpTerraPeer(tester, loggedIn: false);
     await tester.tap(find.byIcon(Icons.login));
     await tester.pumpAndSettle();
