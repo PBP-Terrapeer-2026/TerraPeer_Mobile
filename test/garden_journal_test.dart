@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart' as flutter;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terrapeer_mobile/core/theme/app_theme.dart';
 import 'package:terrapeer_mobile/features/garden_journal/data/models/journal_entry_model.dart';
@@ -335,17 +336,11 @@ void main() {
         await tester.tap(find.text('Pest / Disease'));
         await tester.pumpAndSettle();
 
-        await tester.enterText(
-          find.widgetWithText(TextFormField, 'e.g., Fruits turning orange'),
-          'Spot on lower leaf',
-        );
-        await tester.enterText(
-          find.widgetWithText(
-            TextFormField,
-            'e.g., Two tomatoes turning orange. Leaves look healthy.',
-          ),
-          'Trimmed one yellow leaf.',
-        );
+        final titleField = find.byType(flutter.TextFormField).at(0);
+        final notesField = find.byType(flutter.TextFormField).at(1);
+
+        await tester.enterText(titleField, 'Spot on lower leaf');
+        await tester.enterText(notesField, 'Trimmed one yellow leaf.');
         await tester.pump();
         expect(find.text('24/2000'), findsOneWidget);
 
@@ -440,17 +435,11 @@ void main() {
         await tester.tap(find.text('Harvest'));
         await tester.pumpAndSettle();
 
-        await tester.enterText(
-          find.widgetWithText(TextFormField, 'e.g., Fruits turning orange'),
-          'Weekend basket harvest',
-        );
-        await tester.enterText(
-          find.widgetWithText(
-            TextFormField,
-            'e.g., Two tomatoes turning orange. Leaves look healthy.',
-          ),
-          'Picked ripe cherry tomatoes.',
-        );
+        final titleField = find.byType(flutter.TextFormField).at(0);
+        final notesField = find.byType(flutter.TextFormField).at(1);
+
+        await tester.enterText(titleField, 'Weekend basket harvest');
+        await tester.enterText(notesField, 'Picked ripe cherry tomatoes.');
 
         await tester.scrollUntilVisible(
           find.text('Select unit'),
@@ -458,15 +447,15 @@ void main() {
           scrollable: find.byType(Scrollable).last,
         );
         await tester.enterText(
-          find.widgetWithText(TextFormField, 'e.g., 120'),
+          find.widgetWithText(flutter.TextFormField, 'e.g., 120'),
           '3',
         );
 
         // Open Unit dropdown and pick a preset first, then switch to custom.
         await tester.ensureVisible(
-          find.byType(DropdownButtonFormField<String>),
+          find.byType(flutter.DropdownButtonFormField<String>),
         );
-        await tester.tap(find.byType(DropdownButtonFormField<String>));
+        await tester.tap(find.byType(flutter.DropdownButtonFormField<String>));
         await tester.pumpAndSettle();
         expect(find.text('grams'), findsOneWidget);
         expect(find.text('kilograms'), findsOneWidget);
@@ -477,10 +466,10 @@ void main() {
 
         expect(find.text('Custom unit'), findsOneWidget);
         await tester.ensureVisible(
-          find.widgetWithText(TextFormField, 'e.g., baskets, pods, oz'),
+          find.widgetWithText(flutter.TextFormField, 'e.g., baskets, pods, oz'),
         );
         await tester.enterText(
-          find.widgetWithText(TextFormField, 'e.g., baskets, pods, oz'),
+          find.widgetWithText(flutter.TextFormField, 'e.g., baskets, pods, oz'),
           'baskets',
         );
 
