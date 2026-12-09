@@ -42,10 +42,9 @@ class FakeJournalRepository implements JournalRepository {
 
   static List<JournalEntry> _defaultEntries() {
     final now = DateTime.now();
-
     final firstDayOfMonth = DateTime(now.year, now.month, 1);
-
     final secondDayOfMonth = DateTime(now.year, now.month, 2);
+
     return [
       JournalEntry(
         id: 1,
@@ -256,7 +255,7 @@ void main() {
 
   group('GardenJournalPage & Form UI', () {
     testWidgets(
-      'renders timeline, opens form matching mockup, and saves entry',
+      'renders Figma-aligned timeline, opens form, and creates entry',
       (tester) async {
         tester.view.physicalSize = const Size(420, 920);
         tester.view.devicePixelRatio = 1;
@@ -267,7 +266,6 @@ void main() {
         await tester.pumpAndSettle();
 
         final now = DateTime.now();
-
         const months = [
           'January',
           'February',
@@ -287,47 +285,45 @@ void main() {
           find.text('${months[now.month - 1].toUpperCase()} ${now.year}'),
           findsOneWidget,
         );
-
         expect(find.text('2 entries'), findsOneWidget);
+        expect(find.text('Monthly evaluation'), findsOneWidget);
         expect(find.text('Fruits turning orange'), findsOneWidget);
         expect(find.text('Fresh basil leaves'), findsOneWidget);
 
-        // Open New journal entry form
+        // Open New entry form.
         await tester.tap(find.text('New entry'));
         await tester.pumpAndSettle();
 
-        // Verify all mockup elements are present
-        expect(find.text('New journal entry'), findsOneWidget);
+        // Verify form sections matching Figma.
+        expect(find.text('New entry'), findsOneWidget);
+        expect(find.text('Plant'), findsOneWidget);
         expect(find.text('Tomato 1'), findsOneWidget);
-        expect(find.text('My Balcony · Fruiting'), findsOneWidget);
-        expect(find.text('Change'), findsOneWidget);
-        expect(find.text('What happened?'), findsOneWidget);
+        expect(find.text('Basil'), findsOneWidget);
+        expect(
+          find.text('Fetched from My Plants. Name is saved as history.'),
+          findsOneWidget,
+        );
+        expect(find.text('Date'), findsOneWidget);
+        expect(find.text('Entry type'), findsOneWidget);
         expect(find.text('Growth'), findsOneWidget);
         expect(find.text('Flowering'), findsOneWidget);
         expect(find.text('Harvest'), findsOneWidget);
         expect(find.text('Pest / Disease'), findsOneWidget);
         expect(find.text('Other'), findsOneWidget);
-        expect(find.text('Condition'), findsOneWidget);
-        expect(find.text('Growing normally'), findsOneWidget);
-        expect(find.text('Wilting'), findsOneWidget);
-        expect(find.text('Yellow leaves'), findsOneWidget);
-        expect(find.text('Pests'), findsOneWidget);
+        expect(find.text('0/2000'), findsOneWidget);
+        expect(find.text('Weather (optional)'), findsOneWidget);
         expect(find.text('31° · Sunny'), findsOneWidget);
-        expect(
-          find.text('Weather snapshot saved with this entry'),
-          findsOneWidget,
-        );
         expect(find.text('Save entry'), findsOneWidget);
 
-        // Select Harvest reveals Harvest details fields
+        // Select Harvest reveals Harvest yield fields.
         await tester.tap(find.text('Harvest'));
         await tester.pumpAndSettle();
-        expect(find.text('Harvest details'), findsOneWidget);
+        expect(find.text('Harvest yield'), findsOneWidget);
+        expect(find.text('Quantity'), findsOneWidget);
+        expect(find.text('Unit'), findsOneWidget);
 
-        // Switch back to Pest / Disease, select Yellow leaves, fill title & notes, save
+        // Switch to Pest / Disease, enter title & notes, select condition, save.
         await tester.tap(find.text('Pest / Disease'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Yellow leaves'));
         await tester.pumpAndSettle();
 
         await tester.enterText(
@@ -341,6 +337,16 @@ void main() {
           ),
           'Trimmed one yellow leaf.',
         );
+        await tester.pump();
+        expect(find.text('24/2000'), findsOneWidget);
+
+        await tester.scrollUntilVisible(
+          find.text('Yellow leaves'),
+          150,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.tap(find.text('Yellow leaves'));
+        await tester.pumpAndSettle();
 
         await tester.tap(find.text('Save entry'));
         await tester.pumpAndSettle();
@@ -353,29 +359,109 @@ void main() {
       },
     );
 
-    testWidgets('opens Evaluations screen and displays monthly stats', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(420, 920);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+    testWidgets(
+      'supports search, filter sheet, detail sheet, edit and delete',
+      (tester) async {
+        tester.view.physicalSize = const Size(420, 920);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
 
-      final repo = FakeJournalRepository();
-      await tester.pumpWidget(_wrap(GardenJournalPage(repository: repo)));
-      await tester.pumpAndSettle();
+        final repo = FakeJournalRepository();
+        await tester.pumpWidget(_wrap(GardenJournalPage(repository: repo)));
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Evaluations'));
-      await tester.pumpAndSettle();
+        // Search filters timeline.
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Search plant or note'),
+          'basil',
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Fresh basil leaves'), findsOneWidget);
+        expect(find.text('Fruits turning orange'), findsNothing);
 
-      expect(find.text('Garden Evaluation'), findsOneWidget);
-      expect(find.text('Journal activity by week'), findsOneWidget);
+        await tester.tap(find.byTooltip('Clear search'));
+        await tester.pumpAndSettle();
+        expect(find.text('Fruits turning orange'), findsOneWidget);
 
-      await tester.scrollUntilVisible(
-        find.text('What went well'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('What went well'), findsOneWidget);
-    });
+        // Filter sheet filters by plant.
+        await tester.tap(find.text('Filters'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.text('Tomato 1'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Apply'));
+        await tester.pumpAndSettle();
+        expect(find.text('Fruits turning orange'), findsOneWidget);
+        expect(find.text('Fresh basil leaves'), findsNothing);
+
+        // Open detail sheet and delete entry.
+        await tester.tap(find.text('Fruits turning orange'));
+        await tester.pumpAndSettle();
+        expect(find.text('Edit entry'), findsOneWidget);
+        await tester.tap(find.text('Delete'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Journal entry successfully deleted.'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'opens Monthly evaluation screen and navigates months',
+      (tester) async {
+        tester.view.physicalSize = const Size(420, 920);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        final repo = FakeJournalRepository();
+        await tester.pumpWidget(_wrap(GardenJournalPage(repository: repo)));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Monthly evaluation'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Monthly evaluation'), findsOneWidget);
+        expect(find.text('Entries'), findsAtLeastNWidgets(1));
+        expect(find.text('Harvests'), findsAtLeastNWidgets(1));
+        expect(find.text('Plants'), findsOneWidget);
+        expect(find.text('Issues'), findsAtLeastNWidgets(1));
+        expect(find.text('Activity by week'), findsOneWidget);
+        expect(find.text('By plant'), findsOneWidget);
+
+        await tester.scrollUntilVisible(
+          find.text('Highlights'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Highlights'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text("Next month's suggestions"),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text("Next month's suggestions"), findsOneWidget);
+
+        // Step back one month with '<' button.
+        await tester.scrollUntilVisible(
+          find.byTooltip('Previous month'),
+          -200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.byTooltip('Previous month'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('No journal entries were recorded this month.'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

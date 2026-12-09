@@ -145,7 +145,7 @@ class JournalRemoteDataSource {
         ? decoded
         : (decoded is Map<String, dynamic> ? decoded['results'] : null);
     if (records is! List) {
-      throw const ApiException(message: 'Format respons API tidak valid.');
+      throw const ApiException(message: 'Invalid API response format.');
     }
     return records
         .whereType<Map>()

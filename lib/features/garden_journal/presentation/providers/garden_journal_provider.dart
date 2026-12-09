@@ -159,7 +159,7 @@ class GardenJournalProvider extends ChangeNotifier {
       _errorMessage = e.message;
     } catch (_) {
       if (_disposed || requestId != _loadGeneration) return;
-      _errorMessage = 'Gagal memuat catatan Garden Journal.';
+      _errorMessage = 'Failed to load Garden Journal entries.';
     } finally {
       if (!_disposed && requestId == _loadGeneration) {
         _isLoading = false;
@@ -191,7 +191,7 @@ class GardenJournalProvider extends ChangeNotifier {
     } catch (_) {
       if (_disposed || requestId != _loadGeneration) return;
 
-      _errorMessage = 'Gagal memperbarui catatan Garden Journal.';
+      _errorMessage = 'Failed to refresh Garden Journal entries.';
       _notify();
     }
   }

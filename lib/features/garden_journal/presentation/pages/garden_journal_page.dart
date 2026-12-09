@@ -48,6 +48,14 @@ class _GardenJournalView extends StatefulWidget {
 class _GardenJournalViewState extends State<_GardenJournalView> {
   final _searchController = TextEditingController();
 
+  static const _chipOrder = [
+    JournalEntryType.growth,
+    JournalEntryType.harvest,
+    JournalEntryType.issue,
+    JournalEntryType.flowering,
+    JournalEntryType.general,
+  ];
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -58,58 +66,15 @@ class _GardenJournalViewState extends State<_GardenJournalView> {
     List<JournalEntry> entries,
   ) {
     final groups = <DateTime, List<JournalEntry>>{};
-
     for (final entry in entries) {
       final date = DateTime(
         entry.entryDate.year,
         entry.entryDate.month,
         entry.entryDate.day,
       );
-
       groups.putIfAbsent(date, () => <JournalEntry>[]).add(entry);
     }
-
     return groups;
-  }
-
-  Widget _eventChip({
-    required String label,
-    required bool selected,
-    required VoidCallback onSelected,
-  }) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      showCheckmark: false,
-      onSelected: (_) => onSelected(),
-      selectedColor: AppColors.primary,
-      backgroundColor: AppColors.surface,
-      side: BorderSide(
-        color: selected ? AppColors.primary : AppColors.lineStrong,
-      ),
-      labelStyle: TextStyle(
-        color: selected ? AppColors.onPrimary : AppColors.ink,
-        fontWeight: FontWeight.w600,
-      ),
-      shape: const StadiumBorder(),
-    );
-  }
-
-  String _dateGroupLabel(DateTime date) {
-    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final yesterday = today.subtract(const Duration(days: 1));
-
-    final target = DateTime(date.year, date.month, date.day);
-    final weekday = weekdays[target.weekday - 1];
-    final formatted = '$weekday, ${JournalDateFormatter.shortDate(target)}';
-
-    if (target == today) return 'Today · $formatted';
-    if (target == yesterday) return 'Yesterday · $formatted';
-
-    return formatted;
   }
 
   Future<void> _openForm({JournalEntry? existing}) async {
@@ -156,6 +121,158 @@ class _GardenJournalViewState extends State<_GardenJournalView> {
     );
   }
 
+  Future<void> _openFilterSheet(GardenJournalProvider provider) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final textTheme = Theme.of(context).textTheme;
+            return SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Filter & sort',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.titleMedium?.copyWith(
+                              color: AppColors.ink,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (provider.hasActiveFilters)
+                          TextButton(
+                            onPressed: () {
+                              _searchController.clear();
+                              provider.clearFilters();
+                              setModalState(() {});
+                            },
+                            child: const Text('Reset all'),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    if (provider.plantOptions.isNotEmpty) ...[
+                      Text(
+                        'Plant',
+                        style: textTheme.titleSmall?.copyWith(
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _FilterPill(
+                            label: 'All plants',
+                            selected: provider.selectedPlantName.isEmpty,
+                            onTap: () {
+                              provider.setPlantFilter('');
+                              setModalState(() {});
+                            },
+                          ),
+                          for (final plant in provider.plantOptions)
+                            _FilterPill(
+                              label: plant,
+                              selected: provider.selectedPlantName == plant,
+                              onTap: () {
+                                provider.setPlantFilter(plant);
+                                setModalState(() {});
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    Text(
+                      'Time period',
+                      style: textTheme.titleSmall?.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final period in JournalPeriodFilter.values)
+                          _FilterPill(
+                            label: period.label,
+                            selected: provider.selectedPeriod == period,
+                            onTap: () {
+                              provider.setPeriodFilter(period);
+                              setModalState(() {});
+                            },
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Sort order',
+                      style: textTheme.titleSmall?.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _FilterPill(
+                          label: 'Newest first',
+                          selected: provider.newestFirst,
+                          onTap: () {
+                            provider.setSortNewestFirst(true);
+                            setModalState(() {});
+                          },
+                        ),
+                        _FilterPill(
+                          label: 'Oldest first',
+                          selected: !provider.newestFirst,
+                          onTap: () {
+                            provider.setSortNewestFirst(false);
+                            setModalState(() {});
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: () => Navigator.pop(sheetContext),
+                        style: FilledButton.styleFrom(
+                          shape: const StadiumBorder(),
+                        ),
+                        child: const Text('Apply'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   Future<void> _confirmDelete(JournalEntry entry) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -188,25 +305,21 @@ class _GardenJournalViewState extends State<_GardenJournalView> {
       );
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
   Future<void> _refreshTimeline() async {
     final provider = context.read<GardenJournalProvider>();
-
     await provider.refresh();
-
     if (!mounted) return;
 
     final error = provider.errorMessage;
-
     if (error == null || provider.entries.isEmpty) return;
 
-    final messenger = ScaffoldMessenger.of(context);
-
-    messenger
+    ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(error)));
   }
@@ -214,9 +327,10 @@ class _GardenJournalViewState extends State<_GardenJournalView> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<GardenJournalProvider>();
+    final textTheme = Theme.of(context).textTheme;
 
     if (provider.isLoading) {
-      return const LoadingView(message: 'Memuat catatan Garden Journal...');
+      return const LoadingView(message: 'Loading Garden Journal entries...');
     }
 
     if (provider.errorMessage != null && provider.entries.isEmpty) {
@@ -228,7 +342,6 @@ class _GardenJournalViewState extends State<_GardenJournalView> {
 
     final filtered = provider.filteredEntries;
     final groupedEntries = _groupEntriesByDate(filtered);
-
     final now = DateTime.now();
 
     final currentMonthCount = provider.entries.where((entry) {
@@ -236,22 +349,31 @@ class _GardenJournalViewState extends State<_GardenJournalView> {
           entry.entryDate.month == now.month;
     }).length;
 
+    final secondaryFilterCount =
+        (provider.selectedPlantName.isNotEmpty ? 1 : 0) +
+        (provider.selectedPeriod != JournalPeriodFilter.all ? 1 : 0) +
+        (!provider.newestFirst ? 1 : 0);
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(),
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.onPrimary,
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         icon: const Icon(Icons.add),
-        label: const Text('New entry'),
+        label: const Text(
+          'New entry',
+          style: TextStyle(fontWeight: FontWeight.w600),
+        ),
       ),
       body: RefreshIndicator(
         onRefresh: _refreshTimeline,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
           children: [
-            // Month header.
+            // Month header + Monthly evaluation pill button.
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -261,174 +383,229 @@ class _GardenJournalViewState extends State<_GardenJournalView> {
                     children: [
                       Text(
                         JournalDateFormatter.monthYear(now).toUpperCase(),
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        style: textTheme.labelSmall?.copyWith(
                           color: AppColors.muted,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.9,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '$currentMonthCount entries',
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(
-                              color: AppColors.ink,
-                              fontWeight: FontWeight.w800,
-                            ),
+                        currentMonthCount == 1
+                            ? '1 entry'
+                            : '$currentMonthCount entries',
+                        style: textTheme.headlineSmall?.copyWith(
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                OutlinedButton.icon(
-                  onPressed: _openEvaluations,
-                  icon: const Icon(Icons.trending_up, size: 17),
-                  label: const Text('Evaluations'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    minimumSize: const Size(0, 40),
+                const SizedBox(width: 8),
+                Material(
+                  color: const Color(0xFFF3EBD3),
+                  shape: const StadiumBorder(
+                    side: BorderSide(color: Color(0xFFE7DCB9)),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: _openEvaluations,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.trending_up,
+                            size: 17,
+                            color: Color(0xFF6B5324),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Monthly evaluation',
+                            style: textTheme.labelLarge?.copyWith(
+                              color: const Color(0xFF4F3D1B),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: 14),
+
+            // Category filter pills (wrapped like Figma).
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _FilterPill(
+                  label: 'All',
+                  selected: provider.selectedType == null,
+                  showCheckWhenSelected: true,
+                  onTap: () => provider.setTypeFilter(null),
+                ),
+                for (final type in _chipOrder)
+                  _FilterPill(
+                    label: type.label,
+                    selected: provider.selectedType == type,
+                    showCheckWhenSelected: true,
+                    onTap: () => provider.setTypeFilter(type),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Compact Search + Filter/Sort trigger row.
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: provider.setSearchQuery,
+                    style: textTheme.bodyMedium?.copyWith(color: AppColors.ink),
+                    decoration: InputDecoration(
+                      hintText: 'Search plant or note',
+                      hintStyle: textTheme.bodyMedium?.copyWith(
+                        color: AppColors.muted,
+                      ),
+                      isDense: true,
+                      filled: true,
+                      fillColor: AppColors.surface,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      prefixIcon: const Icon(
+                        Icons.search,
+                        size: 19,
+                        color: AppColors.muted,
+                      ),
+                      prefixIconConstraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 36,
+                      ),
+                      suffixIcon: provider.searchQuery.isNotEmpty
+                          ? IconButton(
+                              tooltip: 'Clear search',
+                              icon: const Icon(Icons.close, size: 18),
+                              onPressed: () {
+                                _searchController.clear();
+                                provider.setSearchQuery('');
+                              },
+                            )
+                          : null,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: const BorderSide(color: AppColors.line),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: const BorderSide(color: AppColors.line),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: const BorderSide(
+                          color: AppColors.primary,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Material(
+                  color: secondaryFilterCount > 0
+                      ? const Color(0xFFE3EDE2)
+                      : AppColors.surface,
+                  shape: StadiumBorder(
+                    side: BorderSide(
+                      color: secondaryFilterCount > 0
+                          ? AppColors.primary
+                          : AppColors.line,
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => _openFilterSheet(provider),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.tune,
+                            size: 17,
+                            color: secondaryFilterCount > 0
+                                ? AppColors.primary
+                                : AppColors.ink,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            secondaryFilterCount > 0
+                                ? 'Filters ($secondaryFilterCount)'
+                                : 'Filters',
+                            style: textTheme.labelMedium?.copyWith(
+                              color: secondaryFilterCount > 0
+                                  ? AppColors.primary
+                                  : AppColors.ink,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            if (secondaryFilterCount > 0) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (provider.selectedPlantName.isNotEmpty)
+                    _ActiveFilterTag(
+                      label: provider.selectedPlantName,
+                      onRemove: () => provider.setPlantFilter(''),
+                    ),
+                  if (provider.selectedPeriod != JournalPeriodFilter.all)
+                    _ActiveFilterTag(
+                      label: provider.selectedPeriod.label,
+                      onRemove: () =>
+                          provider.setPeriodFilter(JournalPeriodFilter.all),
+                    ),
+                  if (!provider.newestFirst)
+                    _ActiveFilterTag(
+                      label: 'Oldest first',
+                      onRemove: () => provider.setSortNewestFirst(true),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 16),
 
-            // Search.
-            TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Search plant or note',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: provider.searchQuery.isNotEmpty
-                    ? IconButton(
-                        tooltip: 'Clear search',
-                        icon: const Icon(Icons.close),
-                        onPressed: () {
-                          _searchController.clear();
-                          provider.setSearchQuery('');
-                        },
-                      )
-                    : null,
-              ),
-              onChanged: provider.setSearchQuery,
-            ),
-            const SizedBox(height: 12),
-
-            // Event category filters.
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _eventChip(
-                    label: 'All',
-                    selected: provider.selectedType == null,
-                    onSelected: () => provider.setTypeFilter(null),
-                  ),
-                  const SizedBox(width: 7),
-                  for (final type in JournalEntryType.values) ...[
-                    _eventChip(
-                      label: type.label,
-                      selected: provider.selectedType == type,
-                      onSelected: () => provider.setTypeFilter(type),
-                    ),
-                    const SizedBox(width: 7),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-
-            // Plant, period, and sorting filters.
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  if (provider.plantOptions.isNotEmpty) ...[
-                    _FilterDropdownChip<String>(
-                      label: provider.selectedPlantName.isEmpty
-                          ? 'All plants'
-                          : provider.selectedPlantName,
-                      active: provider.selectedPlantName.isNotEmpty,
-                      items: [
-                        const PopupMenuItem<String>(
-                          value: '',
-                          child: Text('All plants'),
-                        ),
-                        for (final plant in provider.plantOptions)
-                          PopupMenuItem<String>(
-                            value: plant,
-                            child: Text(plant),
-                          ),
-                      ],
-                      onSelected: provider.setPlantFilter,
-                    ),
-                    const SizedBox(width: 7),
-                  ],
-                  _FilterDropdownChip<JournalPeriodFilter>(
-                    label: provider.selectedPeriod.label,
-                    active: provider.selectedPeriod != JournalPeriodFilter.all,
-                    items: [
-                      for (final period in JournalPeriodFilter.values)
-                        PopupMenuItem<JournalPeriodFilter>(
-                          value: period,
-                          child: Text(period.label),
-                        ),
-                    ],
-                    onSelected: provider.setPeriodFilter,
-                  ),
-                  const SizedBox(width: 7),
-                  ActionChip(
-                    avatar: Icon(
-                      provider.newestFirst
-                          ? Icons.arrow_downward
-                          : Icons.arrow_upward,
-                      size: 16,
-                    ),
-                    label: Text(provider.newestFirst ? 'Newest' : 'Oldest'),
-                    onPressed: () =>
-                        provider.setSortNewestFirst(!provider.newestFirst),
-                  ),
-                  if (provider.hasActiveFilters) ...[
-                    const SizedBox(width: 5),
-                    TextButton(
-                      onPressed: () {
-                        _searchController.clear();
-                        provider.clearFilters();
-                      },
-                      child: const Text('Clear'),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // Timeline heading.
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Journal timeline',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Text(
-                  '${filtered.length} shown',
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: AppColors.muted),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // Empty states.
+            // Empty states or grouped timeline.
             if (provider.entries.isEmpty)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
+                padding: const EdgeInsets.symmetric(vertical: 28),
                 child: EmptyView(
                   icon: Icons.menu_book_outlined,
-                  message: 'Your garden story starts here.\nRecord a new leaf, flower, harvest, or challenge.',
+                  message:
+                      'Your garden story starts here.\nRecord a new leaf, flower, harvest, or challenge.',
                   action: FilledButton.icon(
                     onPressed: () => _openForm(),
                     icon: const Icon(Icons.add),
@@ -438,10 +615,11 @@ class _GardenJournalViewState extends State<_GardenJournalView> {
               )
             else if (filtered.isEmpty)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
+                padding: const EdgeInsets.symmetric(vertical: 28),
                 child: EmptyView(
                   icon: Icons.search_off_outlined,
-                  message: 'No matching entries. Try another search term or clear your filters.',
+                  message:
+                      'No matching entries. Try another search term or clear your filters.',
                   action: OutlinedButton(
                     onPressed: () {
                       _searchController.clear();
@@ -454,12 +632,12 @@ class _GardenJournalViewState extends State<_GardenJournalView> {
             else
               for (final group in groupedEntries.entries) ...[
                 Padding(
-                  padding: const EdgeInsets.only(top: 8, bottom: 10),
+                  padding: const EdgeInsets.only(top: 6, bottom: 10),
                   child: Text(
-                    _dateGroupLabel(group.key),
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    JournalDateFormatter.timelineGroupHeader(group.key),
+                    style: textTheme.labelMedium?.copyWith(
                       color: AppColors.muted,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -481,48 +659,89 @@ class _GardenJournalViewState extends State<_GardenJournalView> {
   }
 }
 
-class _FilterDropdownChip<T> extends StatelessWidget {
+class _FilterPill extends StatelessWidget {
   final String label;
-  final bool active;
-  final List<PopupMenuEntry<T>> items;
-  final ValueChanged<T> onSelected;
+  final bool selected;
+  final bool showCheckWhenSelected;
+  final VoidCallback onTap;
 
-  const _FilterDropdownChip({
+  const _FilterPill({
     required this.label,
-    required this.active,
-    required this.items,
-    required this.onSelected,
+    required this.selected,
+    this.showCheckWhenSelected = false,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return PopupMenuButton<T>(
-      onSelected: onSelected,
-      itemBuilder: (_) => items,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: active ? const Color(0xFFE5EFE3) : AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: active ? AppColors.primary : AppColors.lineStrong,
+    return Material(
+      color: selected ? AppColors.primary : AppColors.surface,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected ? AppColors.primary : AppColors.line,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (selected && showCheckWhenSelected) ...[
+                const Icon(Icons.check, size: 15, color: AppColors.onPrimary),
+                const SizedBox(width: 5),
+              ],
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: selected ? AppColors.onPrimary : AppColors.ink,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ActiveFilterTag extends StatelessWidget {
+  final String label;
+  final VoidCallback onRemove;
+
+  const _ActiveFilterTag({required this.label, required this.onRemove});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFFE4EFE3),
+      shape: const StadiumBorder(
+        side: BorderSide(color: AppColors.lineStrong),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               label,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: active ? AppColors.primary : AppColors.ink,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: AppColors.primary,
                 fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(width: 4),
-            Icon(
-              Icons.keyboard_arrow_down,
-              size: 18,
-              color: active ? AppColors.primary : AppColors.muted,
+            InkWell(
+              onTap: onRemove,
+              customBorder: const CircleBorder(),
+              child: const Icon(
+                Icons.close,
+                size: 14,
+                color: AppColors.primary,
+              ),
             ),
           ],
         ),

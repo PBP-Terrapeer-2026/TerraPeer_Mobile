@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/journal_entry.dart';
 import '../../domain/entities/journal_plant.dart';
 import '../providers/garden_journal_provider.dart';
+import '../widgets/journal_plant_avatar.dart';
 import '../widgets/journal_style.dart';
 
 class JournalEntryFormPage extends StatefulWidget {
@@ -36,7 +37,6 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
   JournalPlantCondition? _selectedCondition;
   JournalWeatherCondition? _weatherCondition;
   String _weatherSummary = '';
-  String? _spaceNameOverride;
   int _weatherRequestId = 0;
   int _weatherEditRevision = 0;
 
@@ -104,6 +104,15 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
     super.dispose();
   }
 
+  List<JournalPlant> get _availablePlants {
+    final base = List<JournalPlant>.of(widget.provider.plants);
+    final selected = _selectedPlant;
+    if (selected != null && !base.any((p) => p.id == selected.id)) {
+      base.insert(0, selected);
+    }
+    return base;
+  }
+
   Future<void> _loadWeatherForPlant(
     int plantId, {
     bool applySnapshot = false,
@@ -123,15 +132,27 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
     if (snapshot == null) return;
 
     setState(() {
-      if (snapshot.spaceName != null && snapshot.spaceName!.isNotEmpty) {
-        _spaceNameOverride = snapshot.spaceName;
-      }
-
       if (applySnapshot && snapshot.summaryText.isNotEmpty) {
         _weatherCondition = snapshot.condition;
         _weatherSummary = snapshot.summaryText;
       }
     });
+  }
+
+  void _selectPlant(JournalPlant plant) {
+    if (_selectedPlant?.id == plant.id) return;
+    setState(() {
+      _weatherRequestId++;
+      _selectedPlant = plant;
+      if (!widget.isEditing) {
+        _weatherCondition = null;
+        _weatherSummary = '';
+      }
+    });
+    _loadWeatherForPlant(
+      plant.id,
+      applySnapshot: !widget.isEditing || _weatherSummary.trim().isEmpty,
+    );
   }
 
   Future<void> _pickDate() async {
@@ -146,97 +167,6 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
         _selectedDate = DateTime(picked.year, picked.month, picked.day);
       });
     }
-  }
-
-  Future<void> _pickPlant() async {
-    final plants = widget.provider.plants;
-    if (plants.isEmpty) return;
-
-    final chosen = await showModalBottomSheet<JournalPlant>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: AppColors.surface,
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Choose a plant',
-                  style: Theme.of(sheetContext).textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                Flexible(
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: plants.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 6),
-                    itemBuilder: (context, index) {
-                      final plant = plants[index];
-                      final selected = plant.id == _selectedPlant?.id;
-                      return ListTile(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          side: BorderSide(
-                            color: selected
-                                ? AppColors.primary
-                                : AppColors.line,
-                          ),
-                        ),
-                        tileColor: selected
-                            ? const Color(0xFFE8F1E6)
-                            : AppColors.surface,
-                        leading: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEBE4CB),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(
-                            Icons.local_florist_outlined,
-                            color: AppColors.primary,
-                            size: 20,
-                          ),
-                        ),
-                        title: Text(
-                          plant.name,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        subtitle: Text(plant.subtitle),
-                        trailing: selected
-                            ? const Icon(
-                                Icons.check_circle,
-                                color: AppColors.primary,
-                              )
-                            : null,
-                        onTap: () => Navigator.pop(sheetContext, plant),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-
-    if (chosen == null || !mounted) return;
-
-    setState(() {
-      _weatherRequestId++;
-      _selectedPlant = chosen;
-      _spaceNameOverride = chosen.spaceName;
-      _weatherCondition = null;
-      _weatherSummary = '';
-    });
-
-    await _loadWeatherForPlant(chosen.id, applySnapshot: true);
   }
 
   Future<void> _editWeatherSnapshot() async {
@@ -287,7 +217,6 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
                             selected: tempCondition == item,
                             onSelected: (_) => setModalState(() {
                               tempCondition = item;
-
                               if (noteController.text.trim().isEmpty ||
                                   JournalWeatherCondition.values.any(
                                     (c) =>
@@ -304,7 +233,7 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
                       controller: noteController,
                       decoration: const InputDecoration(
                         labelText: 'Weather summary',
-                        hintText: 'e.g. 31° · Sunny',
+                        hintText: 'e.g. Sunny, 31°C',
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -312,6 +241,9 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
                       width: double.infinity,
                       child: FilledButton(
                         onPressed: () => Navigator.pop(sheetContext, true),
+                        style: FilledButton.styleFrom(
+                          shape: const StadiumBorder(),
+                        ),
                         child: const Text('Apply weather'),
                       ),
                     ),
@@ -353,8 +285,6 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
       harvestQty = double.tryParse(_harvestQtyController.text.trim());
     }
 
-    final weatherText = _weatherSummary.trim();
-
     final draft = JournalEntryDraft(
       plantId: _selectedPlant!.id,
       entryDate: _selectedDate,
@@ -367,7 +297,7 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
           ? _harvestUnitController.text.trim()
           : '',
       weatherCondition: _weatherCondition,
-      weatherSummary: weatherText,
+      weatherSummary: _weatherSummary.trim(),
     );
 
     setState(() => _submitting = true);
@@ -393,282 +323,384 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final plant = _selectedPlant;
-    final plantSubtitle = plant == null
-        ? 'Add a plant in My Plants first'
-        : ((_spaceNameOverride != null && _spaceNameOverride!.isNotEmpty)
-              ? '$_spaceNameOverride · ${plant.stageLabel}'
-              : plant.subtitle);
-
+    final plants = _availablePlants;
+    final hasWeather =
+        _weatherSummary.trim().isNotEmpty || _weatherCondition != null;
     final weatherDisplay = _weatherSummary.trim().isNotEmpty
         ? _weatherSummary.trim()
         : (_weatherCondition?.label ?? 'Add weather details');
 
     return Scaffold(
       backgroundColor: AppColors.paper,
+      appBar: AppBar(
+        backgroundColor: AppColors.paper,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back, color: AppColors.ink),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          widget.isEditing ? 'Edit entry' : 'New entry',
+          style: textTheme.headlineSmall?.copyWith(
+            color: AppColors.ink,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
       body: SafeArea(
-        child: Column(
-          children: [
-            // Custom modal-style top bar matching the mockup
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Row(
-                children: [
-                  _CloseCircleButton(onTap: () => Navigator.pop(context)),
-                  Expanded(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_errorMessage != null)
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF9E2DF),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppColors.danger.withValues(alpha: 0.4),
+                      ),
+                    ),
                     child: Text(
-                      widget.isEditing
-                          ? 'Edit journal entry'
-                          : 'New journal entry',
-                      textAlign: TextAlign.center,
-                      style: textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
+                      _errorMessage!,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: AppColors.danger,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 40),
-                ],
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (_errorMessage != null)
-                        Container(
-                          width: double.infinity,
-                          margin: const EdgeInsets.only(bottom: 14),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF9E2DF),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: AppColors.danger.withValues(alpha: 0.4),
-                            ),
-                          ),
-                          child: Text(
-                            _errorMessage!,
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: AppColors.danger,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
 
-                      // Plant Selector Card
-                      _PlantSelectorCard(
-                        plantName: plant?.name ?? 'No plant selected',
-                        subtitle: plantSubtitle,
-                        canChange: widget.provider.plants.isNotEmpty,
-                        onChange: _pickPlant,
+                // Plant selector (horizontal illustrated cards like Figma).
+                const _SectionLabel('Plant'),
+                const SizedBox(height: 10),
+                if (plants.isEmpty)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.line),
+                    ),
+                    child: Text(
+                      'No plants in My Plants yet. Add a plant first.',
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: AppColors.muted,
                       ),
-                      const SizedBox(height: 18),
+                    ),
+                  )
+                else
+                  SizedBox(
+                    height: 112,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: plants.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 10),
+                      itemBuilder: (context, index) {
+                        final plant = plants[index];
+                        final selected = plant.id == _selectedPlant?.id;
+                        return _PlantOptionCard(
+                          plant: plant,
+                          index: index,
+                          selected: selected,
+                          onTap: () => _selectPlant(plant),
+                        );
+                      },
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                Text(
+                  'Fetched from My Plants. Name is saved as history.',
+                  style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
+                ),
+                const SizedBox(height: 18),
 
-                      // Date
-                      const _SectionLabel('Date'),
-                      const SizedBox(height: 8),
-                      InkWell(
-                        onTap: _pickDate,
+                // Date picker.
+                const _SectionLabel('Date'),
+                const SizedBox(height: 8),
+                Material(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    onTap: _pickDate,
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
+                      ),
+                      decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(14),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 14,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.lineStrong),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.calendar_today_outlined,
-                                size: 20,
-                                color: AppColors.muted,
+                        border: Border.all(color: AppColors.lineStrong),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              JournalDateFormatter.fullPickerDate(
+                                _selectedDate,
                               ),
-                              const SizedBox(width: 12),
-                              Text(
-                                JournalDateFormatter.pickerDate(_selectedDate),
-                                style: textTheme.bodyLarge?.copyWith(
-                                  color: AppColors.ink,
-                                ),
+                              style: textTheme.bodyLarge?.copyWith(
+                                color: AppColors.ink,
                               ),
-                            ],
+                            ),
                           ),
+                          const Icon(
+                            Icons.calendar_today_outlined,
+                            size: 20,
+                            color: AppColors.muted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+
+                // Entry type pills.
+                const _SectionLabel('Entry type'),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final type in JournalEntryType.values)
+                      _EntryTypePill(
+                        type: type,
+                        selected: _selectedType == type,
+                        onTap: () => setState(() => _selectedType = type),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+
+                // Title.
+                const _SectionLabel('Title'),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _titleController,
+                  textInputAction: TextInputAction.next,
+                  decoration: _inputDecoration('Fruits turning orange'),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Please enter a title.';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 18),
+
+                // Notes + live character count.
+                const _SectionLabel('Notes'),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _notesController,
+                  minLines: 3,
+                  maxLines: 6,
+                  maxLength: 2000,
+                  buildCounter: (
+                    _, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) => null,
+                  decoration: _inputDecoration(
+                    'Two tomatoes turning orange. Leaves look healthy.',
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Please enter your notes.';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 6),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _notesController,
+                  builder: (context, value, _) {
+                    return Text(
+                      '${value.text.length}/2000',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: AppColors.muted,
+                      ),
+                    );
+                  },
+                ),
+
+                // Conditional Harvest yield card.
+                if (_selectedType == JournalEntryType.harvest) ...[
+                  const SizedBox(height: 18),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF6ECDD),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0xFFEADBC3)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.grass_outlined,
+                              size: 18,
+                              color: Color(0xFF8B6220),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Harvest yield',
+                              style: textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF8B6220),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: 18),
-
-                      // What happened?
-                      const _SectionLabel('What happened?'),
-                      const SizedBox(height: 10),
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          const spacing = 10.0;
-                          final tileWidth =
-                              (constraints.maxWidth - spacing * 2) / 3;
-                          return Wrap(
-                            spacing: spacing,
-                            runSpacing: spacing,
-                            children: [
-                              for (final type in JournalEntryType.values)
-                                SizedBox(
-                                  width: tileWidth,
-                                  child: _EventOptionCard(
-                                    type: type,
-                                    selected: _selectedType == type,
-                                    onTap: () =>
-                                        setState(() => _selectedType = type),
-                                  ),
-                                ),
-                            ],
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 18),
-
-                      // Title
-                      const _SectionLabel('Title'),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _titleController,
-                        textInputAction: TextInputAction.next,
-                        decoration: _inputDecoration('Fruits turning orange'),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Please enter a title.';
-                          }
-                          return null;
-                        },
-                      ),
-
-                      // Conditional Harvest Details
-                      if (_selectedType == JournalEntryType.harvest) ...[
-                        const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppColors.line),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Harvest details',
-                                style: textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.ink,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Row(
+                        const SizedBox(height: 12),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Expanded(
-                                    child: TextFormField(
-                                      controller: _harvestQtyController,
-                                      keyboardType:
-                                          const TextInputType.numberWithOptions(
-                                            decimal: true,
-                                          ),
-                                      decoration: _inputDecoration('e.g. 140')
-                                          .copyWith(labelText: 'Quantity *'),
-                                      validator: (value) {
-                                        if (_selectedType !=
-                                            JournalEntryType.harvest) {
-                                          return null;
-                                        }
-                                        final parsed = double.tryParse(
-                                          (value ?? '').trim(),
-                                        );
-                                        if (parsed == null || parsed < 0) {
-                                          return 'Enter valid quantity';
-                                        }
-                                        return null;
-                                      },
+                                  Text(
+                                    'Quantity',
+                                    style: textTheme.labelMedium?.copyWith(
+                                      color: AppColors.ink,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: TextFormField(
-                                      controller: _harvestUnitController,
-                                      decoration: _inputDecoration('grams, pcs')
-                                          .copyWith(labelText: 'Unit'),
-                                    ),
+                                  const SizedBox(height: 6),
+                                  TextFormField(
+                                    controller: _harvestQtyController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    decoration: _inputDecoration('120'),
+                                    validator: (value) {
+                                      if (_selectedType !=
+                                          JournalEntryType.harvest) {
+                                        return null;
+                                      }
+                                      final parsed = double.tryParse(
+                                        (value ?? '').trim(),
+                                      );
+                                      if (parsed == null || parsed < 0) {
+                                        return 'Enter valid quantity';
+                                      }
+                                      return null;
+                                    },
                                   ),
                                 ],
                               ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Unit',
+                                    style: textTheme.labelMedium?.copyWith(
+                                      color: AppColors.ink,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  TextFormField(
+                                    controller: _harvestUnitController,
+                                    decoration: _inputDecoration('gram'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ],
-                      const SizedBox(height: 18),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 18),
 
-                      // Condition chips
-                      const _SectionLabel('Condition'),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                // Weather (optional).
+                const _SectionLabel('Weather (optional)'),
+                const SizedBox(height: 8),
+                Material(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    onTap: _editWeatherSnapshot,
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.lineStrong),
+                      ),
+                      child: Row(
                         children: [
-                          for (final cond in JournalPlantCondition.values)
-                            _ConditionChip(
-                              label: cond.label,
-                              selected: _selectedCondition == cond,
-                              onTap: () => setState(() {
-                                _selectedCondition = _selectedCondition == cond
-                                    ? null
-                                    : cond;
-                              }),
+                          Expanded(
+                            child: Text(
+                              weatherDisplay,
+                              style: textTheme.bodyLarge?.copyWith(
+                                color: hasWeather
+                                    ? AppColors.ink
+                                    : AppColors.muted,
+                              ),
                             ),
+                          ),
+                          Icon(
+                            journalWeatherIcon(_weatherCondition),
+                            size: 20,
+                            color: AppColors.muted,
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 18),
-
-                      // Notes
-                      const _SectionLabel('Notes'),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _notesController,
-                        minLines: 4,
-                        maxLines: 6,
-                        decoration: _inputDecoration(
-                          'Two tomatoes turning orange. Leaves look healthy.',
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Please enter your notes.';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 18),
-
-                      // Weather snapshot banner
-                      _WeatherSnapshotBanner(
-                        icon: journalWeatherIcon(_weatherCondition),
-                        summary: weatherDisplay,
-                        hasWeather:
-                            _weatherCondition != null ||
-                            _weatherSummary.trim().isNotEmpty,
-                        onTap: _editWeatherSnapshot,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(height: 18),
+
+                // Plant condition (optional).
+                const _SectionLabel('Condition'),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final cond in JournalPlantCondition.values)
+                      _ConditionChip(
+                        label: cond.label,
+                        selected: _selectedCondition == cond,
+                        onTap: () => setState(() {
+                          _selectedCondition =
+                              _selectedCondition == cond ? null : cond;
+                        }),
+                      ),
+                  ],
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
       bottomNavigationBar: SafeArea(
@@ -679,7 +711,7 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
           child: FilledButton(
             onPressed: _submitting ? null : _submit,
             style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
+              minimumSize: const Size.fromHeight(52),
               shape: const StadiumBorder(),
               backgroundColor: AppColors.primary,
               foregroundColor: AppColors.onPrimary,
@@ -693,12 +725,19 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
                       color: AppColors.onPrimary,
                     ),
                   )
-                : Text(
-                    widget.isEditing ? 'Save changes' : 'Save entry',
-                    style: textTheme.titleMedium?.copyWith(
-                      color: AppColors.onPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.check, size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        widget.isEditing ? 'Save changes' : 'Save entry',
+                        style: textTheme.titleMedium?.copyWith(
+                          color: AppColors.onPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
           ),
         ),
@@ -729,30 +768,6 @@ class _JournalEntryFormPageState extends State<JournalEntryFormPage> {
   }
 }
 
-class _CloseCircleButton extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const _CloseCircleButton({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      customBorder: const CircleBorder(),
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.lineStrong),
-        ),
-        child: const Icon(Icons.close, size: 20, color: AppColors.ink),
-      ),
-    );
-  }
-}
-
 class _SectionLabel extends StatelessWidget {
   final String text;
 
@@ -762,92 +777,80 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: Theme.of(context).textTheme.titleSmall
-          ?.copyWith(color: AppColors.ink, fontWeight: FontWeight.w700),
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+        color: AppColors.ink,
+        fontWeight: FontWeight.w700,
+      ),
     );
   }
 }
 
-class _PlantSelectorCard extends StatelessWidget {
-  final String plantName;
-  final String subtitle;
-  final bool canChange;
-  final VoidCallback onChange;
+class _PlantOptionCard extends StatelessWidget {
+  final JournalPlant plant;
+  final int index;
+  final bool selected;
+  final VoidCallback onTap;
 
-  const _PlantSelectorCard({
-    required this.plantName,
-    required this.subtitle,
-    required this.canChange,
-    required this.onChange,
+  const _PlantOptionCard({
+    required this.plant,
+    required this.index,
+    required this.selected,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
+    return Material(
+      color: selected ? const Color(0xFFE2ECE1) : AppColors.surface,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: const Color(0xFFEAE2C9),
-              borderRadius: BorderRadius.circular(12),
+        child: Container(
+          width: 112,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.line,
+              width: selected ? 1.8 : 1,
             ),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  plantName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleMedium?.copyWith(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
-                ),
-              ],
-            ),
-          ),
-          if (canChange)
-            TextButton(
-              onPressed: onChange,
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                textStyle: textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              JournalPlantAvatar(
+                plantName: plant.name,
+                speciesName: plant.speciesName,
+                index: index,
+                size: 54,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                plant.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
-              child: const Text('Change'),
-            ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-class _EventOptionCard extends StatelessWidget {
+class _EntryTypePill extends StatelessWidget {
   final JournalEntryType type;
   final bool selected;
   final VoidCallback onTap;
 
-  const _EventOptionCard({
+  const _EntryTypePill({
     required this.type,
     required this.selected,
     required this.onTap,
@@ -856,41 +859,26 @@ class _EventOptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = JournalEventStyle.of(type);
+    final bg = selected ? style.selectedBackground : style.pillBackground;
+    final fg = selected ? Colors.white : style.foreground;
+
     return Material(
-      color: selected ? style.cardTint : AppColors.surface,
-      borderRadius: BorderRadius.circular(16),
+      color: bg,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: selected ? AppColors.primary : AppColors.line,
-              width: selected ? 1.8 : 1,
-            ),
-          ),
-          child: Column(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: style.circleBackground,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(style.icon, size: 20, color: style.foreground),
-              ),
-              const SizedBox(height: 8),
+              Icon(selected ? Icons.check : style.icon, size: 16, color: fg),
+              const SizedBox(width: 6),
               Text(
                 type.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: AppColors.ink,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: fg,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -917,84 +905,22 @@ class _ConditionChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: selected ? AppColors.primary : AppColors.surface,
-      borderRadius: BorderRadius.circular(24),
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected ? AppColors.primary : AppColors.lineStrong,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: selected ? AppColors.primary : AppColors.lineStrong,
-            ),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           child: Text(
             label,
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
               color: selected ? AppColors.onPrimary : AppColors.ink,
               fontWeight: FontWeight.w600,
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _WeatherSnapshotBanner extends StatelessWidget {
-  final IconData icon;
-  final String summary;
-  final VoidCallback onTap;
-  final bool hasWeather;
-
-  const _WeatherSnapshotBanner({
-    required this.icon,
-    required this.summary,
-    required this.onTap,
-    required this.hasWeather,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Material(
-      color: const Color(0xFFE7EFF5),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              Icon(icon, size: 22, color: AppColors.ink),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      summary,
-                      style: textTheme.titleSmall?.copyWith(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      hasWeather
-                          ? 'Weather snapshot saved with this entry'
-                          : 'Add optional weather details',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: AppColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.tune_outlined, size: 18, color: AppColors.muted),
-            ],
           ),
         ),
       ),
