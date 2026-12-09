@@ -32,10 +32,11 @@ class CareSpace {
   });
 
   String get locationLabel {
-    final parts = [city, region, country]
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty)
-        .toList();
+    final parts = [
+      city,
+      region,
+      country,
+    ].map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
     return parts.isEmpty ? name : parts.join(', ');
   }
 }

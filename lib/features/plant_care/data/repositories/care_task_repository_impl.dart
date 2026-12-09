@@ -41,6 +41,5 @@ class CareTaskRepositoryImpl implements CareTaskRepository {
   Future<CareSpace?> setCareSpace({
     required int plantId,
     required int? growingSpaceId,
-  }) =>
-      _remote.setCareSpace(plantId: plantId, growingSpaceId: growingSpaceId);
+  }) => _remote.setCareSpace(plantId: plantId, growingSpaceId: growingSpaceId);
 }

@@ -76,9 +76,7 @@ class _PlantCareViewState extends State<_PlantCareView> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), action: action),
-      );
+      ..showSnackBar(SnackBar(content: Text(message), action: action));
   }
 
   Future<void> _openCreateForm(PlantCareProvider provider) async {
@@ -118,7 +116,10 @@ class _PlantCareViewState extends State<_PlantCareView> {
   }
 
   // Menyelesaikan tugas via API lalu menampilkan SnackBar dengan tombol 1-ketuk `Urungkan`.
-  Future<void> _handleComplete(PlantCareProvider provider, CareTask task) async {
+  Future<void> _handleComplete(
+    PlantCareProvider provider,
+    CareTask task,
+  ) async {
     try {
       final result = await provider.completeTask(task.id);
       if (!mounted) return;
@@ -251,7 +252,8 @@ class _PlantCareViewState extends State<_PlantCareView> {
     final weatherPlant = provider.weatherTargetPlant;
     final inlineAlert = provider.errorMessage ?? provider.syncWarningMessage;
     final colors = Theme.of(context).colorScheme;
-    final showFilterPanel = _showFilters ||
+    final showFilterPanel =
+        _showFilters ||
         provider.searchQuery.isNotEmpty ||
         provider.timeFilter != CareTimeFilter.all ||
         provider.selectedPlantId != null ||
@@ -309,9 +311,7 @@ class _PlantCareViewState extends State<_PlantCareView> {
                           Expanded(
                             child: Text(
                               inlineAlert,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
+                              style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(color: colors.error),
                             ),
                           ),
@@ -402,23 +402,26 @@ class _PlantCareViewState extends State<_PlantCareView> {
                               ),
                             )
                           : (provider.selectedDate != null
-                              ? Padding(
-                                  key: const ValueKey('date-chip'),
-                                  padding: const EdgeInsets.only(top: 8),
-                                  child: Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: ActionChip(
-                                      avatar: const Icon(Icons.close, size: 16),
-                                      label: Text(
-                                        'Tanggal: ${formatCareDate(provider.selectedDate!)}',
+                                ? Padding(
+                                    key: const ValueKey('date-chip'),
+                                    padding: const EdgeInsets.only(top: 8),
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: ActionChip(
+                                        avatar: const Icon(
+                                          Icons.close,
+                                          size: 16,
+                                        ),
+                                        label: Text(
+                                          'Tanggal: ${formatCareDate(provider.selectedDate!)}',
+                                        ),
+                                        onPressed: provider.clearSelectedDate,
                                       ),
-                                      onPressed: provider.clearSelectedDate,
                                     ),
-                                  ),
-                                )
-                              : const SizedBox.shrink(
-                                  key: ValueKey('filter-panel-closed'),
-                                )),
+                                  )
+                                : const SizedBox.shrink(
+                                    key: ValueKey('filter-panel-closed'),
+                                  )),
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -443,9 +446,7 @@ class _PlantCareViewState extends State<_PlantCareView> {
         Positioned(
           right: 20,
           bottom: 20,
-          child: _AnimatedCareFab(
-            onPressed: () => _openCreateForm(provider),
-          ),
+          child: _AnimatedCareFab(onPressed: () => _openCreateForm(provider)),
         ),
       ],
     );
@@ -508,18 +509,18 @@ class _PlantCareViewState extends State<_PlantCareView> {
             Text(
               label,
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.1,
-                  ),
+                color: color,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.1,
+              ),
             ),
             const SizedBox(width: 8),
             Text(
               '${tasks.length} tugas',
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: AppColors.muted,
-                    fontWeight: FontWeight.w400,
-                  ),
+                color: AppColors.muted,
+                fontWeight: FontWeight.w400,
+              ),
             ),
           ],
         ),
@@ -550,8 +551,7 @@ class _PlantCareViewState extends State<_PlantCareView> {
     if (provider.plants.isEmpty) {
       return const EmptyView(
         icon: Icons.local_florist_outlined,
-        message:
-            'Belum ada tanaman di akunmu. Tambahkan tanaman di My Plants untuk mulai membuat jadwal perawatan.',
+        message: 'Belum ada tanaman di akunmu. Tambahkan tanaman di My Plants untuk mulai membuat jadwal perawatan.',
       );
     }
     if (provider.tasks.isEmpty) {

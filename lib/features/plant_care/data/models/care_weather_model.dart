@@ -54,13 +54,13 @@ class CareWeatherModel extends CareWeather {
       demo: (json['demo'] as bool?) ?? false,
       days: rawDays is List
           ? rawDays
-              .whereType<Map>()
-              .map(
-                (item) => CareWeatherDayModel.fromJson(
-                  Map<String, dynamic>.from(item),
-                ),
-              )
-              .toList()
+                .whereType<Map>()
+                .map(
+                  (item) => CareWeatherDayModel.fromJson(
+                    Map<String, dynamic>.from(item),
+                  ),
+                )
+                .toList()
           : const [],
     );
   }

@@ -31,8 +31,8 @@ class CareTaskModel extends CareTask {
         : (status == 'Pending' && dueDate.isBefore(todayDate));
 
     final repeatLabelField = json['repeat_label'] as String?;
-    final String repeatLabel = (repeatLabelField != null &&
-            repeatLabelField.isNotEmpty)
+    final String repeatLabel =
+        (repeatLabelField != null && repeatLabelField.isNotEmpty)
         ? repeatLabelField
         : _fallbackRepeatLabel(repeatEvery);
 
@@ -51,8 +51,9 @@ class CareTaskModel extends CareTask {
       repeatLabel: repeatLabel,
       instructions: (json['instructions'] as String?) ?? '',
       status: status,
-      completedAt:
-          completedRaw != null ? DateTime.tryParse(completedRaw) : null,
+      completedAt: completedRaw != null
+          ? DateTime.tryParse(completedRaw)
+          : null,
       overdue: overdue,
     );
   }
@@ -112,10 +113,7 @@ class CompleteTaskResultModel extends CompleteTaskResult {
 }
 
 class UndoTaskResultModel extends UndoTaskResult {
-  const UndoTaskResultModel({
-    required super.undone,
-    required super.task,
-  });
+  const UndoTaskResultModel({required super.undone, required super.task});
 
   factory UndoTaskResultModel.fromJson(Map<String, dynamic> json) {
     return UndoTaskResultModel(

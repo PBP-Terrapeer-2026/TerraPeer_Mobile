@@ -47,8 +47,9 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
     final active = widget.plants.where((p) => p.isActive).toList();
     final existing = widget.existingTask;
     if (existing != null && !active.any((p) => p.id == existing.plantId)) {
-      final matched =
-          widget.plants.where((p) => p.id == existing.plantId).toList();
+      final matched = widget.plants
+          .where((p) => p.id == existing.plantId)
+          .toList();
       if (matched.isNotEmpty) return [...matched, ...active];
       return [
         CarePlant(
@@ -87,10 +88,12 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
       _repeatController = TextEditingController(
         text: existing.repeatEvery?.toString() ?? '3',
       );
-      _instructionsController =
-          TextEditingController(text: existing.instructions);
+      _instructionsController = TextEditingController(
+        text: existing.instructions,
+      );
     } else {
-      _plantId = (widget.initialPlantId != null &&
+      _plantId =
+          (widget.initialPlantId != null &&
               options.any((p) => p.id == widget.initialPlantId))
           ? widget.initialPlantId!
           : options.first.id;
@@ -121,11 +124,11 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
 
   // Memetakan 4 pill UI pengulangan (`Sekali`, `Harian`, `Mingguan`, `Tiap N hari`) ke integer `repeat_every` Django.
   int? get _resolvedRepeatEvery => switch (_repeatMode) {
-        CareRepeatMode.once => null,
-        CareRepeatMode.daily => 1,
-        CareRepeatMode.weekly => 7,
-        CareRepeatMode.custom => int.tryParse(_repeatController.text.trim()),
-      };
+    CareRepeatMode.once => null,
+    CareRepeatMode.daily => 1,
+    CareRepeatMode.weekly => 7,
+    CareRepeatMode.custom => int.tryParse(_repeatController.text.trim()),
+  };
 
   // Mengisi judul default otomatis saat ganti jenis tindakan, selama pengguna belum mengubah judulnya sendiri.
   void _selectActionType(String value) {
@@ -203,9 +206,7 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
     final actionError = _serverErrorFor('action_type');
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? 'Edit tugas' : 'Tugas baru'),
-      ),
+      appBar: AppBar(title: Text(_isEditing ? 'Edit tugas' : 'Tugas baru')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
