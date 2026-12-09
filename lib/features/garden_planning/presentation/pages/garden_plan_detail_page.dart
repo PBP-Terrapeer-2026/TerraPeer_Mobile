@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/datasources/garden_planning_remote_data_source.dart';
 import '../../data/models/garden_planning_models.dart';
+import '../widgets/garden_planning_form.dart';
 
 class GardenPlanDetailPage extends StatefulWidget {
   final int planId;
@@ -21,6 +23,8 @@ class _GardenPlanDetailPageState extends State<GardenPlanDetailPage> {
   GardenPlanningRemoteDataSource? _source;
   GardenPlanModel? _plan;
   List<GardenPlanItemModel> _items = [];
+  List<PotModel> _pots = [];
+  Set<String> _checkedTasks = {};
   bool _loading = true;
   String? _error;
 
@@ -42,11 +46,15 @@ class _GardenPlanDetailPageState extends State<GardenPlanDetailPage> {
       final results = await Future.wait([
         _source!.getPlan(widget.planId),
         _source!.getPlanItems(widget.planId),
+        _source!.getPots(),
       ]);
+      final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
       setState(() {
         _plan = results[0] as GardenPlanModel;
         _items = results[1] as List<GardenPlanItemModel>;
+        _pots = results[2] as List<PotModel>;
+        _checkedTasks = (prefs.getStringList(_checklistKey) ?? []).toSet();
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -62,6 +70,75 @@ class _GardenPlanDetailPageState extends State<GardenPlanDetailPage> {
         _loading = false;
       });
     }
+  }
+
+  String get _checklistKey => 'garden_plan_checklist_${widget.planId}';
+
+  Future<void> _updateItem(
+    GardenPlanItemModel oldItem,
+    Map<String, dynamic> changes,
+  ) async {
+    try {
+      final updated = await _source!.updatePlanItem(
+        planId: widget.planId,
+        itemId: oldItem.id,
+        changes: changes,
+      );
+      if (mounted) {
+        setState(() {
+          final index = _items.indexWhere((item) => item.id == oldItem.id);
+          if (index >= 0) _items[index] = updated;
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        final message = error is ApiException
+            ? error.message
+            : 'Could not update this plant.';
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+      }
+    }
+  }
+
+  Future<void> _removeItem(GardenPlanItemModel item) async {
+    try {
+      await _source!.deletePlanItem(planId: widget.planId, itemId: item.id);
+      if (mounted) setState(() => _items.removeWhere((e) => e.id == item.id));
+    } catch (error) {
+      if (mounted) {
+        final message = error is ApiException
+            ? error.message
+            : 'Could not remove this plant.';
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+      }
+    }
+  }
+
+  Future<void> _addPot() async {
+    final pot = await showGardenPotForm(context);
+    if (pot == null || !mounted) return;
+    try {
+      final saved = await _source!.createPot(pot);
+      if (mounted) setState(() => _pots.add(saved));
+    } catch (error) {
+      if (mounted) {
+        final message = error is ApiException
+            ? error.message
+            : 'Could not add this pot.';
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+      }
+    }
+  }
+
+  Future<void> _toggleTask(String key) async {
+    setState(() {
+      if (!_checkedTasks.add(key)) _checkedTasks.remove(key);
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_checklistKey, _checkedTasks.toList());
   }
 
   @override
@@ -102,12 +179,17 @@ class _GardenPlanDetailPageState extends State<GardenPlanDetailPage> {
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
-                  Text(
-                    '${_items.length} ${_items.length == 1 ? 'plant' : 'plants'}',
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: AppColors.muted),
+                  TextButton.icon(
+                    onPressed: _addPot,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Add pot'),
                   ),
                 ],
+              ),
+              Text(
+                '${_items.length} ${_items.length == 1 ? 'plant' : 'plants'} · assign pots, quantities, and notes below.',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: AppColors.muted),
               ),
               const SizedBox(height: 12),
               if (_items.isEmpty)
@@ -116,9 +198,25 @@ class _GardenPlanDetailPageState extends State<GardenPlanDetailPage> {
                 ..._items.map(
                   (item) => Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: _PlanPlantCard(item: item),
+                    child: _PlanPlantCard(
+                      item: item,
+                      pots: _pots,
+                      onPotChanged: (potId) =>
+                          _updateItem(item, {'pot': potId}),
+                      onQuantityChanged: (quantity) =>
+                          _updateItem(item, {'quantity': quantity}),
+                      onNoteChanged: (note) =>
+                          _updateItem(item, {'note': note}),
+                      onRemove: () => _removeItem(item),
+                    ),
                   ),
                 ),
+              const SizedBox(height: 18),
+              _ShoppingChecklist(
+                items: _items,
+                checked: _checkedTasks,
+                onToggle: _toggleTask,
+              ),
             ],
           ],
         ),
@@ -291,7 +389,20 @@ class _DetailRow extends StatelessWidget {
 
 class _PlanPlantCard extends StatelessWidget {
   final GardenPlanItemModel item;
-  const _PlanPlantCard({required this.item});
+  final List<PotModel> pots;
+  final ValueChanged<int?> onPotChanged;
+  final ValueChanged<int> onQuantityChanged;
+  final ValueChanged<String> onNoteChanged;
+  final VoidCallback onRemove;
+
+  const _PlanPlantCard({
+    required this.item,
+    required this.pots,
+    required this.onPotChanged,
+    required this.onQuantityChanged,
+    required this.onNoteChanged,
+    required this.onRemove,
+  });
 
   @override
   Widget build(BuildContext context) => Container(
@@ -301,58 +412,135 @@ class _PlanPlantCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       border: Border.all(color: AppColors.line),
     ),
-    child: Row(
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: const Color(0xFFE9EEE3),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: const Icon(Icons.spa_outlined, color: AppColors.primary),
+        Text(
+          item.plantName,
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                item.plantName,
-                style: Theme.of(context).textTheme.titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w700),
+        const SizedBox(height: 4),
+        Text(
+          item.plantDescription.isEmpty
+              ? 'Plant description is not available.'
+              : _firstSentence(item.plantDescription),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: AppColors.muted),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: DropdownButtonFormField<int?>(
+                initialValue:
+                    item.pot != null && pots.any((pot) => pot.id == item.pot)
+                    ? item.pot
+                    : null,
+                decoration: const InputDecoration(labelText: 'Pot'),
+                items: [
+                  const DropdownMenuItem<int?>(
+                    value: null,
+                    child: Text('No pot'),
+                  ),
+                  ...pots
+                      .where((pot) => pot.id != null)
+                      .map(
+                        (pot) => DropdownMenuItem<int?>(
+                          value: pot.id,
+                          child: Text('${pot.name} · ${pot.sizeCm} cm'),
+                        ),
+                      ),
+                ],
+                onChanged: onPotChanged,
               ),
-              if (item.potName != null) ...[
-                const SizedBox(height: 5),
-                Text(
-                  'Pot: ${item.potName}',
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: AppColors.muted),
-                ),
-              ],
-              if (item.note.isNotEmpty) ...[
-                const SizedBox(height: 5),
-                Text(item.note, style: Theme.of(context).textTheme.bodySmall),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(width: 10),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xFFE9EEE3),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            '×${item.quantity}',
-            style: const TextStyle(
-              color: AppColors.ink,
-              fontWeight: FontWeight.w700,
             ),
+            const SizedBox(width: 10),
+            SizedBox(
+              width: 86,
+              child: TextFormField(
+                key: ValueKey('quantity-${item.id}-${item.quantity}'),
+                initialValue: '${item.quantity}',
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Qty'),
+                onFieldSubmitted: (value) {
+                  final quantity = int.tryParse(value);
+                  if (quantity != null && quantity > 0) {
+                    onQuantityChanged(quantity);
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        TextFormField(
+          key: ValueKey('note-${item.id}-${item.note}'),
+          initialValue: item.note,
+          maxLength: 200,
+          decoration: const InputDecoration(hintText: 'Note (optional)'),
+          onFieldSubmitted: onNoteChanged,
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: onRemove,
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            icon: const Icon(Icons.delete_outline, size: 18),
+            label: const Text('Remove'),
           ),
         ),
+      ],
+    ),
+  );
+}
+
+class _ShoppingChecklist extends StatelessWidget {
+  final List<GardenPlanItemModel> items;
+  final Set<String> checked;
+  final ValueChanged<String> onToggle;
+
+  const _ShoppingChecklist({
+    required this.items,
+    required this.checked,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: AppColors.line),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Shopping checklist',
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Checklist saved on this device.',
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: AppColors.muted),
+        ),
+        const SizedBox(height: 10),
+        for (final item in items)
+          for (final task in [
+            'Seeds or seedlings',
+            if (item.pot == null) 'Prepare a pot',
+          ])
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: checked.contains('${item.id}:$task'),
+              title: Text('$task: ${item.plantName}'),
+              controlAffinity: ListTileControlAffinity.leading,
+              onChanged: (_) => onToggle('${item.id}:$task'),
+            ),
       ],
     ),
   );
@@ -430,4 +618,11 @@ String _formatDate(DateTime value) {
   final local = value.toLocal();
   return '${local.day.toString().padLeft(2, '0')}/'
       '${local.month.toString().padLeft(2, '0')}/${local.year}';
+}
+
+String _firstSentence(String description) {
+  final period = description.indexOf('.');
+  return period < 0
+      ? description.trim()
+      : description.substring(0, period + 1).trim();
 }

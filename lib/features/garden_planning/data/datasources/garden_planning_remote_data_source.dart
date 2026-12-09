@@ -40,6 +40,10 @@ class GardenPlanningRemoteDataSource {
     return GardenPlanModel.fromJson(data);
   }
 
+  Future<void> deletePlan(int id) async {
+    await _api.delete('/plans/$id/');
+  }
+
   Future<List<PotModel>> getPots() async {
     final data = await _api.get('/pots/');
     if (data is! List) throw const FormatException('Invalid pots response');
@@ -77,6 +81,28 @@ class GardenPlanningRemoteDataSource {
       '/plans/$planId/items/',
       body: {'plant': plantId, 'pot': potId, 'quantity': 1, 'note': ''},
     );
+  }
+
+  Future<GardenPlanItemModel> updatePlanItem({
+    required int planId,
+    required int itemId,
+    required Map<String, dynamic> changes,
+  }) async {
+    final data = await _api.patch(
+      '/plans/$planId/items/$itemId/',
+      body: changes,
+    );
+    if (data is! Map<String, dynamic>) {
+      throw const FormatException('Invalid plan item response');
+    }
+    return GardenPlanItemModel.fromJson(data);
+  }
+
+  Future<void> deletePlanItem({
+    required int planId,
+    required int itemId,
+  }) async {
+    await _api.delete('/plans/$planId/items/$itemId/');
   }
 
   Future<PlantRecommendationResponseModel> getRecommendations(

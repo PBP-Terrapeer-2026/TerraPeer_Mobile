@@ -100,7 +100,11 @@ class _GardenPlanningMainState extends State<GardenPlanningMain> {
   }
 
   Future<void> _editPlan(int index) async {
-    final updated = await showGardenPlanningForm(context, plan: _plans[index]);
+    final updated = await showGardenPlanningForm(
+      context,
+      plan: _plans[index],
+      onDelete: () => _deletePlan(index),
+    );
     if (updated == null || !mounted) return;
     try {
       final saved = updated.id == null
@@ -109,6 +113,42 @@ class _GardenPlanningMainState extends State<GardenPlanningMain> {
       if (mounted) {
         setState(() => _plans[index] = GardenPlanDraft.fromModel(saved));
       }
+    } catch (error) {
+      if (mounted) _showError(error);
+    }
+  }
+
+  Future<void> _deletePlan(int index) async {
+    final plan = _plans[index];
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete garden plan?'),
+        content: Text(
+          '"${plan.name}" will be permanently deleted, including its plants.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton.tonal(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(foregroundColor: AppColors.danger),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || plan.id == null) return;
+
+    try {
+      await _dataSource!.deletePlan(plan.id!);
+      if (!mounted) return;
+      setState(() => _plans.removeAt(index));
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('"${plan.name}" deleted.')));
     } catch (error) {
       if (mounted) _showError(error);
     }
@@ -174,7 +214,7 @@ class _GardenPlanningMainState extends State<GardenPlanningMain> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Your plans',
+                      'My Plans',
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),

@@ -75,6 +75,8 @@ class GardenPlanItemModel {
   final int plant;
   @JsonKey(name: 'plant_name')
   final String plantName;
+  @JsonKey(name: 'plant_description', defaultValue: '')
+  final String plantDescription;
   final int? pot;
   @JsonKey(name: 'pot_name')
   final String? potName;
@@ -85,6 +87,7 @@ class GardenPlanItemModel {
     required this.id,
     required this.plant,
     required this.plantName,
+    this.plantDescription = '',
     this.pot,
     this.potName,
     this.quantity = 1,

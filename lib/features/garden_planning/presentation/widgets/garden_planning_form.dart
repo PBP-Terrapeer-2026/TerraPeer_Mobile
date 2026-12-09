@@ -56,16 +56,18 @@ class GardenPlanDraft {
 Future<GardenPlanDraft?> showGardenPlanningForm(
   BuildContext context, {
   GardenPlanDraft? plan,
+  Future<void> Function()? onDelete,
 }) => showModalBottomSheet<GardenPlanDraft>(
   context: context,
   isScrollControlled: true,
   backgroundColor: Colors.transparent,
-  builder: (_) => GardenPlanningForm(plan: plan),
+  builder: (_) => GardenPlanningForm(plan: plan, onDelete: onDelete),
 );
 
 class GardenPlanningForm extends StatefulWidget {
   final GardenPlanDraft? plan;
-  const GardenPlanningForm({super.key, this.plan});
+  final Future<void> Function()? onDelete;
+  const GardenPlanningForm({super.key, this.plan, this.onDelete});
 
   @override
   State<GardenPlanningForm> createState() => _GardenPlanningFormState();
@@ -250,6 +252,21 @@ class _GardenPlanningFormState extends State<GardenPlanningForm> {
                     ),
                   ),
                 ),
+                if (widget.plan != null && widget.onDelete != null) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: widget.onDelete,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.danger,
+                        side: const BorderSide(color: AppColors.danger),
+                      ),
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Delete plan'),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
