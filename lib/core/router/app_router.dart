@@ -5,6 +5,7 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/garden_setup/presentation/pages/growing_space_form_page.dart';
 import '../../features/garden_setup/presentation/pages/growing_space_detail_page.dart';
+import '../../features/garden_planning/presentation/pages/garden_plan_detail_page.dart';
 import '../widgets/app_shell.dart';
 import 'app_destinations.dart';
 import 'app_routes.dart';
@@ -49,6 +50,7 @@ GoRouter createAppRouter(AuthProvider auth) {
                 child: destination.builder(context),
               ),
               routes: [
+                // Garden Setup routes
                 if (destination.path == AppRoutes.gardenSetup) ...[
                   GoRoute(
                     path: 'new',
@@ -75,6 +77,18 @@ GoRouter createAppRouter(AuthProvider auth) {
                     ],
                   ),
                 ],
+
+                // Garden Planning routes
+                if (destination.path == AppRoutes.gardenPlanning)
+                  GoRoute(
+                    path: 'plans/:id',
+                    pageBuilder: (context, state) => fadeTransitionPage(
+                      state: state,
+                      child: GardenPlanDetailPage(
+                        planId: int.parse(state.pathParameters['id']!),
+                      ),
+                    ),
+                  ),
               ],
             ),
         ],

@@ -8,7 +8,11 @@ class ModulePlaceholder extends StatelessWidget {
   final String moduleName;
   final IconData icon;
 
-  const ModulePlaceholder({super.key, required this.moduleName, required this.icon});
+  const ModulePlaceholder({
+    super.key,
+    required this.moduleName,
+    required this.icon,
+  });
 
   @override
   Widget build(BuildContext context) {

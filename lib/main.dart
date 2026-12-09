@@ -12,7 +12,7 @@ Future<void> main() async {
 
   // Composition root: build shared services once and wire them together.
   final tokenStorage = SharedPrefsTokenStorage();
-  final apiClient = ApiClient(storage: tokenStorage);
+  final apiClient = ApiClient(tokenStorage: tokenStorage);
   final auth = AuthProvider(
     AuthRepositoryImpl(
       remote: AuthRemoteDataSource(apiClient),

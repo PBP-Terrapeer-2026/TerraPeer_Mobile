@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terrapeer_mobile/core/router/app_destinations.dart';
+import 'package:terrapeer_mobile/features/plant_care/presentation/pages/plant_care_page.dart';
 
 import 'helpers/test_app.dart';
 
@@ -9,6 +10,7 @@ void main() {
     await pumpTerraPeer(tester);
 
     expect(find.text('Selamat datang di TerraPeer'), findsOneWidget);
+
     for (final d in moduleDestinations) {
       expect(find.text(d.label), findsOneWidget);
     }
@@ -20,19 +22,27 @@ void main() {
     for (final d in moduleDestinations) {
       await tester.tap(find.byTooltip('Open navigation menu'));
       await tester.pumpAndSettle();
+
       await tester.tap(
         find.descendant(
           of: find.byType(NavigationDrawer),
           matching: find.text(d.label),
         ),
       );
+
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(AppBar, d.label), findsOneWidget);
+      expect(find.byType(NavigationDrawer), findsNothing);
+
       if (d.label == 'Garden Setup') {
         expect(find.text('Atur tempat kamu menanam'), findsOneWidget);
 
         expect(find.text('Belum ada ruang tanam.'), findsOneWidget);
+      } else if (d.label == 'Garden Planning') {
+        expect(find.text('Find plants for your city'), findsOneWidget);
+      } else if (d.label == 'Plant Care') {
+        expect(find.byType(PlantCarePage), findsOneWidget);
       } else {
         expect(
           find.text('Halaman ${d.label} sedang dikembangkan.'),
@@ -63,11 +73,9 @@ void main() {
         matching: find.text('Plant Care'),
       ),
     );
+
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Halaman Plant Care sedang dikembangkan.'),
-      findsOneWidget,
-    );
+    expect(find.byType(PlantCarePage), findsOneWidget);
   });
 }

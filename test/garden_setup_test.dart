@@ -49,7 +49,7 @@ void main() {
 
   test('Location search uses authenticated API endpoint', () async {
     final api = ApiClient(
-      storage: InMemoryTokenStorage(token: 'test-token'),
+      tokenStorage: InMemoryTokenStorage(token: 'test-token'),
       httpClient: MockClient((request) async {
         expect(request.method, 'GET');
         expect(request.url.path, '/api/v1/locations/search/');
@@ -87,7 +87,7 @@ void main() {
 
   test('Short location query does not call API', () async {
     final api = ApiClient(
-      storage: InMemoryTokenStorage(),
+      tokenStorage: InMemoryTokenStorage(),
       httpClient: MockClient((request) async {
         fail('API should not be called.');
       }),
@@ -104,7 +104,7 @@ void main() {
 
   test('Growing space list handles empty response', () async {
     final api = ApiClient(
-      storage: InMemoryTokenStorage(),
+      tokenStorage: InMemoryTokenStorage(),
       httpClient: MockClient((request) async {
         expect(request.method, 'GET');
         expect(request.url.path, '/api/v1/spaces/');

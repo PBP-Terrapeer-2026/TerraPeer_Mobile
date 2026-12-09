@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:flutter_test/flutter_test.dart';
+
 import 'package:terrapeer_mobile/app.dart';
 import 'package:terrapeer_mobile/core/network/api_client.dart';
 import 'package:terrapeer_mobile/core/network/api_exception.dart';
@@ -72,19 +73,14 @@ Future<AuthProvider> pumpTerraPeer(
   await tester.pumpWidget(
     TerraPeerApp(
       apiClient: ApiClient(
-        storage: InMemoryTokenStorage(),
-        httpClient: MockClient((request) async {
-          if (request.method == 'GET' &&
-              request.url.path == '/api/v1/spaces/') {
-            return http.Response(
-              '[]',
-              200,
-              headers: {'content-type': 'application/json'},
-            );
-          }
-
-          return http.Response('{"detail":"Endpoint not mocked."}', 404);
-        }),
+        tokenStorage: InMemoryTokenStorage(),
+        httpClient: MockClient(
+          (_) async => http.Response(
+            '[]',
+            200,
+            headers: {'content-type': 'application/json'},
+          ),
+        ),
       ),
       auth: auth,
       useGoogleFonts: false,

@@ -25,11 +25,10 @@ class ApiClient {
   void Function()? onUnauthorized;
 
   ApiClient({
-    required TokenStorage storage,
+    required this._tokenStorage,
     http.Client? httpClient,
     this.timeout = const Duration(seconds: 20),
-  }) : _tokenStorage = storage,
-       _http = httpClient ?? http.Client();
+  }) : _http = httpClient ?? http.Client();
 
   Future<dynamic> get(String path, {Map<String, String>? query}) =>
       _send('GET', path, query: query);
