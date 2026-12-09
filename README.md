@@ -6,6 +6,7 @@ Aplikasi mobile **TerraPeer** berbasis Flutter, dibuat untuk Proyek Akhir Semest
 · **Repositori situs web:** [PBP-Terrapeer-2026/TerraPeer](https://github.com/PBP-Terrapeer-2026/TerraPeer)
 · **Desain:** [Figma TerraPeer](https://www.figma.com/design/fZa8nxPXXGqgu0ytl6WFhY/Terrapeer)
 · **APK:** _menyusul_
+· **Link Video Promosi:** [Video Promosi TerraPeer](https://ristek.link/VideoPBPFinalTerm05)
 
 ## Anggota Kelompok
 
@@ -274,17 +275,26 @@ Data tugas tersimpan di database Django TerraPeer. Endpoint DRF `/api/v1/care-ta
 
 ### Garden Journal — Adinda Pika Fauziah
 
-Garden Journal merupakan modul yang digunakan untuk mencatat dan mendokumentasikan perkembangan tanaman yang dimiliki pengguna. Modul ini membantu pengguna merekam berbagai peristiwa penting selama proses pertumbuhan tanaman, sehingga riwayat perkembangan kebun dapat ditinjau kembali sebagai bahan evaluasi dan perencanaan penanaman berikutnya.
+Garden Journal membantu pengguna mencatat dan mendokumentasikan perkembangan tanaman yang dimiliki dalam bentuk jurnal digital. Setiap catatan terhubung dengan tanaman tertentu sehingga pengguna dapat melihat riwayat pertumbuhan, pembungaan, pembuahan, panen, maupun permasalahan tanaman dari waktu ke waktu. Modul ini juga menyediakan ringkasan evaluasi bulanan agar pengguna dapat meninjau aktivitas berkebun dan perkembangan tanamannya.
 
-Informasi yang dikelola dalam modul Garden Journal meliputi:
-- **Tanaman terkait:** menghubungkan catatan jurnal dengan tanaman yang dimiliki pengguna melalui model `my_plants.Plant`.
-- **Tanggal catatan:** mencatat tanggal terjadinya observasi atau peristiwa pada tanaman (`entry_date`).
-- **Jenis catatan:** mengategorikan peristiwa yang dicatat, seperti pertumbuhan, pembungaan, pembuahan, panen, atau permasalahan tanaman (`entry_type`).
-- **Judul dan deskripsi:** menyimpan ringkasan dan penjelasan mengenai kondisi atau perkembangan tanaman (`title` dan `notes`).
-- **Jumlah panen:** menyimpan kuantitas hasil panen apabila jenis catatan merupakan aktivitas panen (`harvest_quantity`).
+Cakupan modul Garden Journal meliputi:
 
-Data Garden Journal dikelola melalui Django REST Framework dengan endpoint `/api/v1/journal-entries/`. Endpoint tersebut menyediakan operasi pengambilan daftar dan detail catatan, penambahan, pembaruan, serta penghapusan data dengan autentikasi pengguna.
+- *Timeline dan kategori catatan.* Menampilkan riwayat jurnal dalam bentuk timeline yang dikelompokkan berdasarkan tanggal. Pengguna dapat mencatat berbagai jenis peristiwa, yaitu Growth, Flowering, Fruiting, Harvest, Pest / Disease, dan Other. Setiap catatan menampilkan tanaman terkait, tanggal kejadian, judul, dan informasi perkembangan tanaman.
+- *Pembuatan dan pengelolaan jurnal.* Pengguna dapat membuat, melihat, mengedit, serta menghapus catatan jurnal. Form pencatatan menyediakan pilihan tanaman dari My Plants, tanggal kejadian, jenis catatan, judul, dan deskripsi. Setiap catatan disimpan sebagai riwayat perkembangan tanaman yang dapat ditinjau kembali.
+- *Pencatatan hasil panen.* Untuk catatan bertipe Harvest, pengguna dapat memasukkan jumlah hasil panen beserta satuannya. Modul menyediakan pilihan satuan yang tersedia maupun satuan khusus (custom unit), sehingga pengguna dapat mencatat hasil panen sesuai kebutuhan. Kuantitas panen harus bernilai nonnegatif dan hanya disimpan untuk catatan bertipe panen.
+- *Kondisi tanaman dan cuaca.* Pengguna dapat melengkapi jurnal dengan informasi kondisi tanaman serta snapshot cuaca sebagai konteks saat observasi dilakukan. Informasi ini membantu mendokumentasikan keadaan tanaman ketika catatan dibuat.
+- *Pencarian dan filter jurnal.* Pengguna dapat mencari catatan berdasarkan nama tanaman atau isi jurnal, serta menyaring riwayat berdasarkan kategori, tanaman, rentang waktu, dan urutan tanggal. Fitur ini memudahkan pengguna menemukan catatan tertentu tanpa harus menelusuri seluruh timeline.
+- *Monthly Evaluation.* Menyediakan ringkasan perkembangan kebun berdasarkan bulan yang dipilih, meliputi jumlah catatan, hasil panen, tanaman yang tercatat, dan permasalahan tanaman. Halaman evaluasi juga menampilkan aktivitas berdasarkan minggu, ringkasan berdasarkan tanaman, highlights, serta saran untuk membantu pengguna meninjau perkembangan kebunnya.
 
-Setiap catatan hanya dapat diakses dan dikelola oleh pemiliknya. Tanaman yang dihubungkan pada catatan juga harus merupakan tanaman milik pengguna yang sedang login. Nama tanaman (`plant_name`) diisi secara otomatis berdasarkan nama tanaman yang dipilih. Untuk catatan bertipe panen, jumlah panen wajib diisi dengan nilai nonnegatif, sedangkan catatan selain panen tidak menyimpan kuantitas maupun satuan panen.
+Data Garden Journal disimpan pada database Django TerraPeer dan dikelola melalui Django REST Framework dengan endpoint /api/v1/journal-entries/. Endpoint tersebut menyediakan operasi GET untuk mengambil daftar dan detail catatan, POST untuk menambahkan catatan, PUT/PATCH untuk memperbarui catatan, serta DELETE untuk menghapus catatan. Seluruh endpoint menggunakan autentikasi token dan membatasi akses berdasarkan pemilik data. Catatan hanya dapat dihubungkan dengan tanaman milik pengguna yang sedang login.
 
-Pada aplikasi mobile, modul ini dirancang untuk menampilkan riwayat perkembangan tanaman dalam bentuk timeline melalui data yang diperoleh dari web service Django REST Framework. Implementasi tampilan dan integrasi mobile dikembangkan secara bertahap.
+Implementasi Flutter menggunakan *Clean Architecture* dengan pemisahan domain, data, dan presentation. Lapisan data terdiri dari model JSON, remote data source, dan repository untuk berkomunikasi dengan Django REST Framework melalui shared ApiClient. Lapisan presentation menggunakan Provider untuk mengelola state, pemanggilan data secara asynchronous, serta menampilkan hasil respons JSON melalui widget dan halaman aplikasi. Implementasi ini mencakup halaman timeline, form jurnal, detail catatan, dan evaluasi bulanan.
+
+*AI Usage Disclosure:*
+
+- *Alat:* ChatGPT (OpenAI) dan CodeRabbit (AI PR Review di GitHub).
+- *Penggunaan:* ChatGPT membantu proses analisis kebutuhan modul berdasarkan deskripsi Finalterm dan rancangan Figma, debugging, serta penyusunan dan pemeriksaan widget test. CodeRabbit digunakan untuk memberikan masukan melalui automated code review pada Pull Request.
+- *Strategi prompt:* memberikan deskripsi proyek, struktur repository, serta konteks kode yang sedang dikerjakan. Pengembangan dilakukan secara bertahap dengan memeriksa hasil implementasi menggunakan flutter analyze dan flutter test.
+- *Keterbatasan yang ditemukan dan perbaikan manual:*
+  - Perbedaan antara package material_ui dan flutter/material.dart sempat menyebabkan ketidakcocokan tipe widget serta masalah localization pada widget test. Masalah tersebut ditangani dengan compatibility bridge dan penyesuaian import pada test.
+  - Beberapa widget test awalnya tidak dapat menemukan field input karena perbedaan tipe widget yang digunakan. Finder test kemudian disesuaikan dan diverifikasi kembali melalui pengujian Flutter setelah integrasi seluruh modul.
