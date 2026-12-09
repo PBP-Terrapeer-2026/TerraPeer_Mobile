@@ -11,6 +11,22 @@ enum CareStatusFilter { all, pending, completed }
 
 enum CareTimeFilter { all, today, upcoming }
 
+enum CareWeatherAdviceTone { rain, heat }
+
+class CareWeatherAdvice {
+  final String badgeText;
+  final String detailMessage;
+  final CareWeatherAdviceTone tone;
+  final bool suggestSnooze;
+
+  const CareWeatherAdvice({
+    required this.badgeText,
+    required this.detailMessage,
+    required this.tone,
+    required this.suggestSnooze,
+  });
+}
+
 class PlantCareProvider extends ChangeNotifier {
   final CareTaskRepository _repository;
 
@@ -21,6 +37,7 @@ class PlantCareProvider extends ChangeNotifier {
   List<CareTask> _tasks = const [];
   List<CarePlant> _plants = const [];
   List<CareSpace> _spaces = const [];
+  // Cache hasil filter+sort agar tidak dihitung ulang tiap rebuild UI hingga data/filter berubah.
   List<CareTask>? _cachedBaseFiltered;
 
   bool _isLoading = false;
@@ -96,21 +113,84 @@ class PlantCareProvider extends ChangeNotifier {
         .length;
   }
 
-  bool isRainExpectedForTask(CareTask task) {
+  int get weatherAffectedTaskCount =>
+      _baseFilteredTasks().where((t) => weatherAdviceForTask(t) != null).length;
+
+  // Aturan saran cuaca di sisi klien dari prakiraan Open-Meteo (tanpa endpoint ekstra):
+  // peluang hujan >= 50% menyarankan tunda tugas outdoor; suhu puncak >= 32°C menyarankan pagi/sore atau tempat teduh.
+  CareWeatherAdvice? weatherAdviceForTask(CareTask task) {
     if (!task.isPending ||
-        task.actionType != CareActionTypes.watering ||
         _weather == null ||
         !_weather!.hasLocation ||
         _weather!.plantId != task.plantId) {
-      return false;
+      return null;
     }
+    CareWeatherDay? matched;
     for (final day in _weather!.days) {
-      if (isSameCareDay(day.date, task.dueDate) && (day.rain ?? 0) >= 50) {
-        return true;
+      if (isSameCareDay(day.date, task.dueDate)) {
+        matched = day;
+        break;
       }
     }
-    return false;
+    if (matched == null) return null;
+
+    final rain = matched.rain ?? 0;
+    if (rain >= 50) {
+      switch (task.actionType) {
+        case CareActionTypes.watering:
+          return CareWeatherAdvice(
+            badgeText: 'Hujan $rain% · Tunda siram?',
+            detailMessage:
+                'Peluang hujan $rain% hari ini. Penyiraman luar ruangan mungkin belum perlu — pertimbangkan menunda ke besok.',
+            tone: CareWeatherAdviceTone.rain,
+            suggestSnooze: true,
+          );
+        case CareActionTypes.fertilizing:
+          return CareWeatherAdvice(
+            badgeText: 'Hujan $rain% · Pupuk bisa larut',
+            detailMessage:
+                'Peluang hujan $rain% hari ini. Pupuk berisiko larut terbawa hujan — pertimbangkan menunda ke besok.',
+            tone: CareWeatherAdviceTone.rain,
+            suggestSnooze: true,
+          );
+        case CareActionTypes.pruning:
+          return CareWeatherAdvice(
+            badgeText: 'Lembap · Hindari pangkas basah',
+            detailMessage:
+                'Peluang hujan $rain% hari ini. Pemangkasan saat basah rentan infeksi jamur — pertimbangkan menunda ke besok.',
+            tone: CareWeatherAdviceTone.rain,
+            suggestSnooze: true,
+          );
+      }
+    }
+
+    final high = matched.high;
+    if (high != null && high >= 32) {
+      switch (task.actionType) {
+        case CareActionTypes.watering:
+          return CareWeatherAdvice(
+            badgeText: 'Panas $high°C · Siram pagi/sore',
+            detailMessage:
+                'Suhu puncak $high°C hari ini. Siram pada pagi atau sore hari agar air tidak cepat menguap.',
+            tone: CareWeatherAdviceTone.heat,
+            suggestSnooze: false,
+          );
+        case CareActionTypes.repotting:
+        case CareActionTypes.pruning:
+          return CareWeatherAdvice(
+            badgeText: 'Panas $high°C · Kerjakan teduh',
+            detailMessage:
+                'Suhu puncak $high°C hari ini. Lakukan perawatan di tempat teduh atau sore hari agar tanaman tidak stres panas.',
+            tone: CareWeatherAdviceTone.heat,
+            suggestSnooze: false,
+          );
+      }
+    }
+    return null;
   }
+
+  bool isRainExpectedForTask(CareTask task) =>
+      weatherAdviceForTask(task)?.tone == CareWeatherAdviceTone.rain;
 
   String plantNameFor(CareTask task) {
     if (task.plantName.isNotEmpty) return task.plantName;
@@ -128,6 +208,7 @@ class PlantCareProvider extends ChangeNotifier {
     return '';
   }
 
+  // Menggabungkan filter tanaman, tanggal, rentang waktu, jenis tindakan, dan kata kunci lalu mengurutkan jadwal.
   List<CareTask> _baseFilteredTasks() {
     if (_cachedBaseFiltered != null) return _cachedBaseFiltered!;
 
@@ -226,6 +307,7 @@ class PlantCareProvider extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  // Memuat tugas, daftar tanaman, dan ruang tanam secara paralel; daftar ruang punya fallback aman jika gagal.
   Future<void> loadAll() async {
     _isLoading = true;
     _errorMessage = null;
@@ -265,6 +347,7 @@ class PlantCareProvider extends ChangeNotifier {
     }
   }
 
+  // Mengambil cuaca untuk tanaman target; jika backend mengembalikan 404, banner cuaca disembunyikan dengan aman.
   Future<void> loadWeather() async {
     final target = weatherTargetPlant;
     if (target == null) {
@@ -397,6 +480,7 @@ class PlantCareProvider extends ChangeNotifier {
     }
   }
 
+  // Menggeser tanggal tugas ke besok (atau +1 hari bila sudah di masa depan) via PATCH tanpa menghapus tugas.
   Future<CareTask> snoozeTaskToTomorrow(CareTask task) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -407,6 +491,7 @@ class PlantCareProvider extends ChangeNotifier {
     return restoreTaskDueDate(task, nextDate);
   }
 
+  // Dipakai ulang oleh aksi `Urungkan` pada SnackBar untuk mengembalikan tanggal jadwal semula.
   Future<CareTask> restoreTaskDueDate(CareTask task, DateTime dueDate) {
     return updateTask(
       task.id,
@@ -462,6 +547,8 @@ class PlantCareProvider extends ChangeNotifier {
     }
   }
 
+  // Sinkronisasi ulang daftar tugas dari server setelah mutasi (agar jadwal berulang baru langsung muncul),
+  // dengan fallback update lokal bila refresh jaringan gagal.
   Future<void> _refreshTasksQuietly({
     CareTask? fallbackAdd,
     CareTask? fallbackReplace,

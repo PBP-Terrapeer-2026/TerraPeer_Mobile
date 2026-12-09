@@ -10,6 +10,7 @@ class CareWeatherCard extends StatelessWidget {
   final CareWeather? weather;
   final List<CareSpace> spaces;
   final DateTime? selectedDate;
+  final int affectedTaskCount;
   final bool isLoading;
   final String? errorMessage;
   final bool unavailableOnServer;
@@ -22,6 +23,7 @@ class CareWeatherCard extends StatelessWidget {
     required this.weather,
     required this.spaces,
     this.selectedDate,
+    this.affectedTaskCount = 0,
     required this.isLoading,
     required this.errorMessage,
     required this.unavailableOnServer,
@@ -31,6 +33,7 @@ class CareWeatherCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Sembunyikan kartu cuaca dengan aman jika endpoint cuaca belum aktif di server (404).
     if (unavailableOnServer) {
       return const SizedBox.shrink();
     }
@@ -141,19 +144,32 @@ class CareWeatherCard extends StatelessWidget {
 
     final CareWeatherDay? day = _matchingDay(weather!.days);
     final bool rainy = (day?.rain ?? 0) >= 50;
+    final bool hot = !rainy && (day?.high ?? 0) >= 32;
     final palette = _WeatherPalette.from(day, DateTime.now());
     final String summaryText = day == null
         ? '${space.name} (${space.locationLabel}) · Ketuk untuk detail.'
         : (rainy
             ? 'Peluang hujan ${day.rain}% · Penyiraman luar mungkin belum perlu.'
             : '${day.label} · ${day.low ?? '-'}°–${day.high ?? '-'}°C · ${space.name} · Hujan ${day.rain ?? 0}%');
+    // Pill sorotan kondisi cuaca di dalam banner agar fitur penyesuaian jadwal langsung terlihat pengguna.
+    final String? highlightText = rainy
+        ? (affectedTaskCount > 0
+            ? 'Saran cuaca · $affectedTaskCount tugas disarankan ditunda'
+            : 'Saran: Penyiraman luar mungkin belum perlu')
+        : (hot
+            ? (affectedTaskCount > 0
+                ? 'Saran panas · $affectedTaskCount tugas sebaiknya pagi/sore'
+                : 'Saran: Suhu terik ${day!.high}°C, siram pagi/sore')
+            : null);
 
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 240),
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       child: _HoverableWeatherBanner(
-        key: ValueKey('${weather?.state}-${day?.icon}-${day?.rain}-${plant.id}'),
+        key: ValueKey(
+          '${weather?.state}-${day?.icon}-${day?.rain}-${day?.high}-${plant.id}',
+        ),
         palette: palette,
         onTap: () => _openForecastSheet(context, space),
         child: Row(
@@ -182,6 +198,50 @@ class CareWeatherCard extends StatelessWidget {
                       height: 1.35,
                     ),
                   ),
+                  if (highlightText != null) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.72),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: rainy
+                              ? const Color(0xFFBBD3E4)
+                              : const Color(0xFFE5D2A3),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            rainy
+                                ? Icons.water_drop_outlined
+                                : Icons.wb_sunny_outlined,
+                            size: 13,
+                            color: rainy
+                                ? const Color(0xFF235270)
+                                : AppColors.warn,
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              highlightText,
+                              style: textTheme.labelSmall?.copyWith(
+                                color: rainy
+                                    ? const Color(0xFF235270)
+                                    : AppColors.warn,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -427,6 +487,7 @@ class _WeatherPalette {
     required this.iconColor,
   });
 
+  // Memilih salah satu dari 4 gradasi pastel sesuai cuaca & waktu (Hujan, Cerah Malam, Cerah Siang, Mendung).
   factory _WeatherPalette.from(CareWeatherDay? day, DateTime now) {
     final bool isRain =
         day != null && (day.icon == 'rain' || (day.rain ?? 0) >= 50);
