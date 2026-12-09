@@ -35,8 +35,80 @@ Plant samplePlant({
 }
 
 /// A real 1x1 PNG, so widgets that show the picked photo can decode it.
-final samplePhotoBytes = Uint8List.fromList(const [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x04, 0x00, 0x00, 0x00, 0xB5, 0x1C, 0x0C, 0x02, 0x00, 0x00, 0x00, 0x0B, 0x49, 0x44, 0x41, 0x54, 0x78, 0xDA, 0x63, 0x64, 0x60, 0x00, 0x00, 0x00, 0x06, 0x00, 0x02, 0x30, 0x81, 0xD0, 0x2F, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82]);
-final samplePhotoUpload = PhotoUpload(filename: 'tanaman.png', bytes: samplePhotoBytes);
+final samplePhotoBytes = Uint8List.fromList(const [
+  0x89,
+  0x50,
+  0x4E,
+  0x47,
+  0x0D,
+  0x0A,
+  0x1A,
+  0x0A,
+  0x00,
+  0x00,
+  0x00,
+  0x0D,
+  0x49,
+  0x48,
+  0x44,
+  0x52,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x08,
+  0x04,
+  0x00,
+  0x00,
+  0x00,
+  0xB5,
+  0x1C,
+  0x0C,
+  0x02,
+  0x00,
+  0x00,
+  0x00,
+  0x0B,
+  0x49,
+  0x44,
+  0x41,
+  0x54,
+  0x78,
+  0xDA,
+  0x63,
+  0x64,
+  0x60,
+  0x00,
+  0x00,
+  0x00,
+  0x06,
+  0x00,
+  0x02,
+  0x30,
+  0x81,
+  0xD0,
+  0x2F,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x49,
+  0x45,
+  0x4E,
+  0x44,
+  0xAE,
+  0x42,
+  0x60,
+  0x82,
+]);
+final samplePhotoUpload = PhotoUpload(
+  filename: 'tanaman.png',
+  bytes: samplePhotoBytes,
+);
 
 /// In-memory My Plants backend with switches to make calls fail, so tests
 /// can check both the happy path and the optimistic rollbacks.
@@ -58,7 +130,8 @@ class FakeMyPlantsRepository implements MyPlantsRepository {
 
   int _nextId = 100;
 
-  FakeMyPlantsRepository([List<Plant>? plants]) : plants = plants ?? [samplePlant()];
+  FakeMyPlantsRepository([List<Plant>? plants])
+    : plants = plants ?? [samplePlant()];
 
   Future<void> _write(String name) async {
     calls.add(name);
@@ -75,9 +148,10 @@ class FakeMyPlantsRepository implements MyPlantsRepository {
   }
 
   Plant _find(int id) => plants.firstWhere(
-        (p) => p.id == id,
-        orElse: () => throw const ApiException(statusCode: 404, message: 'Not found.'),
-      );
+    (p) => p.id == id,
+    orElse: () =>
+        throw const ApiException(statusCode: 404, message: 'Not found.'),
+  );
 
   @override
   Future<List<Plant>> fetchPlants(PlantQuery query) async {
@@ -85,13 +159,21 @@ class FakeMyPlantsRepository implements MyPlantsRepository {
     _read();
     final search = query.search.toLowerCase();
     return plants.where((p) {
-      if (search.isNotEmpty && !p.name.toLowerCase().contains(search) && !p.speciesName.toLowerCase().contains(search)) {
+      if (search.isNotEmpty &&
+          !p.name.toLowerCase().contains(search) &&
+          !p.speciesName.toLowerCase().contains(search)) {
         return false;
       }
-      if (query.status == PlantStatusFilter.active && p.isFinished) return false;
-      if (query.status == PlantStatusFilter.finished && !p.isFinished) return false;
+      if (query.status == PlantStatusFilter.active && p.isFinished) {
+        return false;
+      }
+      if (query.status == PlantStatusFilter.finished && !p.isFinished) {
+        return false;
+      }
       if (query.stage != null && p.stage != query.stage) return false;
-      if (query.health == HealthFilter.attention && !p.needsAttention) return false;
+      if (query.health == HealthFilter.attention && !p.needsAttention) {
+        return false;
+      }
       return true;
     }).toList();
   }
@@ -162,10 +244,18 @@ class FakeMyPlantsRepository implements MyPlantsRepository {
   }
 
   @override
-  Future<Plant> changeStage(int id, GrowthStage stage, {required PhotoUpload photo, String caption = ''}) async {
+  Future<Plant> changeStage(
+    int id,
+    GrowthStage stage, {
+    required PhotoUpload photo,
+    String caption = '',
+  }) async {
     await _write('stage:${stage.value}');
     final plant = _find(id);
-    final updated = plant.copyWith(stage: stage, photoCount: plant.photoCount + 1);
+    final updated = plant.copyWith(
+      stage: stage,
+      photoCount: plant.photoCount + 1,
+    );
     plants[plants.indexOf(plant)] = updated;
     (photos[id] ??= []).insert(0, _photo(stage, PhotoKind.stage, caption));
     return updated;
@@ -191,7 +281,11 @@ class FakeMyPlantsRepository implements MyPlantsRepository {
   }
 
   @override
-  Future<PlantPhoto> addPhoto(int plantId, PhotoUpload photo, {String caption = ''}) async {
+  Future<PlantPhoto> addPhoto(
+    int plantId,
+    PhotoUpload photo, {
+    String caption = '',
+  }) async {
     await _write('photo');
     final saved = _photo(_find(plantId).stage, PhotoKind.progress, caption);
     (photos[plantId] ??= []).insert(0, saved);
@@ -211,7 +305,11 @@ class FakeMyPlantsRepository implements MyPlantsRepository {
   }
 
   @override
-  Future<CheckIn> addCheckIn(int plantId, PlantCondition condition, {String note = ''}) async {
+  Future<CheckIn> addCheckIn(
+    int plantId,
+    PlantCondition condition, {
+    String note = '',
+  }) async {
     await _write('check-in:${condition.value}');
     final now = DateTime.now();
     final saved = CheckIn(
@@ -241,8 +339,18 @@ class FakeMyPlantsRepository implements MyPlantsRepository {
       totalDays: 38,
       stagesReached: plant.stage.index + 1,
       photoCount: 0,
-      segments: [StageSegment(stage: GrowthStage.growing, start: plant.plantedOn, days: 38)],
-      longestStage: StageSegment(stage: GrowthStage.growing, start: plant.plantedOn, days: 38),
+      segments: [
+        StageSegment(
+          stage: GrowthStage.growing,
+          start: plant.plantedOn,
+          days: 38,
+        ),
+      ],
+      longestStage: StageSegment(
+        stage: GrowthStage.growing,
+        start: plant.plantedOn,
+        days: 38,
+      ),
       chapters: const [],
       firstPhoto: null,
       lastPhoto: null,
@@ -259,7 +367,11 @@ class FakeMyPlantsRepository implements MyPlantsRepository {
   Future<List<SpeciesSuggestion>> searchSpecies(String query) async {
     calls.add('species:$query');
     return const [
-      SpeciesSuggestion(id: 7, name: 'Tomato', scientificName: 'Solanum lycopersicum'),
+      SpeciesSuggestion(
+        id: 7,
+        name: 'Tomato',
+        scientificName: 'Solanum lycopersicum',
+      ),
     ];
   }
 }

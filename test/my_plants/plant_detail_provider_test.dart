@@ -43,12 +43,18 @@ void main() {
 
   test('check-in shows at once, then is replaced by the saved one', () async {
     repo.gate = Completer<void>();
-    final pending = detail.addCheckIn(PlantCondition.drySoil, note: ' siram sore ');
+    final pending = detail.addCheckIn(
+      PlantCondition.drySoil,
+      note: ' siram sore ',
+    );
 
     expect(detail.checkIns.single.isPending, isTrue);
     expect(detail.todaysCheckIn!.condition, PlantCondition.drySoil);
     expect(detail.plant!.needsAttention, isTrue);
-    expect(list.plants.single.latestCondition, PlantCondition.drySoil); // list updated too
+    expect(
+      list.plants.single.latestCondition,
+      PlantCondition.drySoil,
+    ); // list updated too
 
     repo.gate!.complete();
     await pending;
@@ -58,9 +64,15 @@ void main() {
   });
 
   test('a refused check-in (409: already today) is rolled back', () async {
-    repo.failNextWrite = const ApiException(statusCode: 409, message: 'Sudah check-in hari ini.');
+    repo.failNextWrite = const ApiException(
+      statusCode: 409,
+      message: 'Sudah check-in hari ini.',
+    );
 
-    await expectLater(detail.addCheckIn(PlantCondition.normal), throwsA(isA<ApiException>()));
+    await expectLater(
+      detail.addCheckIn(PlantCondition.normal),
+      throwsA(isA<ApiException>()),
+    );
 
     expect(detail.checkIns, isEmpty);
     expect(detail.plant!.latestCondition, isNull);
@@ -83,7 +95,11 @@ void main() {
   });
 
   test('changing stage saves the photo and updates the list', () async {
-    await detail.changeStage(GrowthStage.flowering, samplePhotoUpload, caption: 'Bunga pertama');
+    await detail.changeStage(
+      GrowthStage.flowering,
+      samplePhotoUpload,
+      caption: 'Bunga pertama',
+    );
 
     expect(repo.calls, contains('stage:flowering'));
     expect(detail.plant!.stage, GrowthStage.flowering);
@@ -92,13 +108,22 @@ void main() {
     expect(detail.busy, isFalse);
   });
 
-  test('a failed stage change leaves the stage alone and clears busy', () async {
-    repo.failNextWrite = const ApiException(statusCode: 400, message: 'Foto tidak valid.');
+  test(
+    'a failed stage change leaves the stage alone and clears busy',
+    () async {
+      repo.failNextWrite = const ApiException(
+        statusCode: 400,
+        message: 'Foto tidak valid.',
+      );
 
-    await expectLater(detail.changeStage(GrowthStage.fruiting, samplePhotoUpload), throwsA(isA<ApiException>()));
-    expect(detail.plant!.stage, GrowthStage.growing);
-    expect(detail.busy, isFalse);
-  });
+      await expectLater(
+        detail.changeStage(GrowthStage.fruiting, samplePhotoUpload),
+        throwsA(isA<ApiException>()),
+      );
+      expect(detail.plant!.stage, GrowthStage.growing);
+      expect(detail.busy, isFalse);
+    },
+  );
 
   test('adding a photo makes it the cover', () async {
     await detail.addPhoto(samplePhotoUpload, caption: 'Daun baru');

@@ -55,7 +55,9 @@ class PlantDetailProvider extends ChangeNotifier {
   CheckIn? get todaysCheckIn {
     final now = DateTime.now();
     for (final c in _checkIns) {
-      if (c.checkedOn.year == now.year && c.checkedOn.month == now.month && c.checkedOn.day == now.day) {
+      if (c.checkedOn.year == now.year &&
+          c.checkedOn.month == now.month &&
+          c.checkedOn.day == now.day) {
         return c;
       }
     }
@@ -114,17 +116,28 @@ class PlantDetailProvider extends ChangeNotifier {
       createdAt: now,
     );
     _checkIns = [pending, ..._checkIns];
-    _setPlant(plant.copyWith(latestCondition: condition, checkInCount: plant.checkInCount + 1));
+    _setPlant(
+      plant.copyWith(
+        latestCondition: condition,
+        checkInCount: plant.checkInCount + 1,
+      ),
+    );
     _notify();
     try {
-      final saved = await _repository.addCheckIn(plantId, condition, note: note);
+      final saved = await _repository.addCheckIn(
+        plantId,
+        condition,
+        note: note,
+      );
       _changes++;
       _checkIns = [for (final c in _checkIns) c.id == pending.id ? saved : c];
     } on ApiException {
       // Undo only this check-in; anything else that changed meanwhile stays.
       _checkIns = _checkIns.where((c) => c.id != pending.id).toList();
       final current = _plant!;
-      _setPlant(_withLatestCheckIn(current, _checkIns, current.checkInCount - 1));
+      _setPlant(
+        _withLatestCheckIn(current, _checkIns, current.checkInCount - 1),
+      );
       _notify();
       rethrow;
     }
@@ -145,30 +158,52 @@ class PlantDetailProvider extends ChangeNotifier {
     try {
       await _repository.deleteCheckIn(plantId, checkInId);
     } on ApiException {
-      final restored = [..._checkIns]..insert(math.min(index, _checkIns.length), removed);
+      final restored = [..._checkIns]
+        ..insert(math.min(index, _checkIns.length), removed);
       _checkIns = restored;
       final current = _plant!;
-      _setPlant(_withLatestCheckIn(current, _checkIns, current.checkInCount + 1));
+      _setPlant(
+        _withLatestCheckIn(current, _checkIns, current.checkInCount + 1),
+      );
       _notify();
       rethrow;
     }
     if (_listIsOurs) unawaited(_list!.refreshStats());
   }
 
-  static Plant _withLatestCheckIn(Plant plant, List<CheckIn> checkIns, int count) {
+  static Plant _withLatestCheckIn(
+    Plant plant,
+    List<CheckIn> checkIns,
+    int count,
+  ) {
     return checkIns.isEmpty
-        ? plant.copyWith(clearLatestCondition: true, checkInCount: math.max(0, count))
-        : plant.copyWith(latestCondition: checkIns.first.condition, checkInCount: math.max(0, count));
+        ? plant.copyWith(
+            clearLatestCondition: true,
+            checkInCount: math.max(0, count),
+          )
+        : plant.copyWith(
+            latestCondition: checkIns.first.condition,
+            checkInCount: math.max(0, count),
+          );
   }
 
   // --- photos ------------------------------------------------------------------
 
   Future<void> addPhoto(PhotoUpload photo, {String caption = ''}) {
     return _whileBusy(() async {
-      final saved = await _repository.addPhoto(plantId, photo, caption: caption);
+      final saved = await _repository.addPhoto(
+        plantId,
+        photo,
+        caption: caption,
+      );
       _photos = [saved, ..._photos];
       final plant = _plant!;
-      _setPlant(plant.copyWith(coverPhotoUrl: saved.url, photoCount: plant.photoCount + 1));
+      _setPlant(
+        plant.copyWith(
+          coverPhotoUrl: saved.url,
+          photoCount: plant.photoCount + 1,
+        ),
+      );
     });
   }
 
@@ -196,7 +231,9 @@ class PlantDetailProvider extends ChangeNotifier {
       _setPlant(await _repository.fetchPlant(plantId));
     } on ApiException {
       final current = _plant!;
-      _setPlant(current.copyWith(photoCount: math.max(0, current.photoCount - 1)));
+      _setPlant(
+        current.copyWith(photoCount: math.max(0, current.photoCount - 1)),
+      );
     }
     _notify();
   }
@@ -204,9 +241,18 @@ class PlantDetailProvider extends ChangeNotifier {
   // --- stage -------------------------------------------------------------------
 
   /// Throws only if the stage itself was not saved.
-  Future<void> changeStage(GrowthStage stage, PhotoUpload photo, {String caption = ''}) {
+  Future<void> changeStage(
+    GrowthStage stage,
+    PhotoUpload photo, {
+    String caption = '',
+  }) {
     return _whileBusy(() async {
-      final updated = await _repository.changeStage(plantId, stage, photo: photo, caption: caption);
+      final updated = await _repository.changeStage(
+        plantId,
+        stage,
+        photo: photo,
+        caption: caption,
+      );
       _setPlant(updated);
       try {
         _photos = await _repository.fetchPhotos(plantId);

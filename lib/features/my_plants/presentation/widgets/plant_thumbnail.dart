@@ -11,7 +11,12 @@ class PlantThumbnail extends StatelessWidget {
   final double size;
   final double radius;
 
-  const PlantThumbnail({super.key, required this.plant, this.size = 64, this.radius = 12});
+  const PlantThumbnail({
+    super.key,
+    required this.plant,
+    this.size = 64,
+    this.radius = 12,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +28,11 @@ class PlantThumbnail extends StatelessWidget {
         child: url == null
             ? ColoredBox(
                 color: AppColors.paper,
-                child: Icon(plant.stage.icon, color: AppColors.primary, size: size * 0.45),
+                child: Icon(
+                  plant.stage.icon,
+                  color: AppColors.primary,
+                  size: size * 0.45,
+                ),
               )
             : AuthenticatedImage(url: url, semanticLabel: 'Foto ${plant.name}'),
       ),

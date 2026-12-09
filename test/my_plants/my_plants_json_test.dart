@@ -53,16 +53,30 @@ void main() {
 
   test('malformed responses throw ApiException, not a crash', () {
     expect(() => MyPlantsJson.plant('oops'), throwsA(isA<ApiException>()));
-    expect(() => MyPlantsJson.list({'not': 'a list'}), throwsA(isA<ApiException>()));
-    expect(() => MyPlantsJson.plant({...plantJson, 'planted_on': 'kemarin'}), throwsA(isA<ApiException>()));
     expect(
-      () => MyPlantsJson.checkIn({'id': 1, 'condition': 'sunburn', 'created_at': '2026-12-09T08:00:00Z'}),
+      () => MyPlantsJson.list({'not': 'a list'}),
+      throwsA(isA<ApiException>()),
+    );
+    expect(
+      () => MyPlantsJson.plant({...plantJson, 'planted_on': 'kemarin'}),
+      throwsA(isA<ApiException>()),
+    );
+    expect(
+      () => MyPlantsJson.checkIn({
+        'id': 1,
+        'condition': 'sunburn',
+        'created_at': '2026-12-09T08:00:00Z',
+      }),
       throwsA(isA<ApiException>()),
     );
   });
 
   test('draft is sent with a date-only planted_on', () {
-    final draft = PlantDraft(name: ' Cabai ', speciesName: 'Chili', plantedOn: DateTime(2026, 3, 7, 22, 15));
+    final draft = PlantDraft(
+      name: ' Cabai ',
+      speciesName: 'Chili',
+      plantedOn: DateTime(2026, 3, 7, 22, 15),
+    );
     expect(MyPlantsJson.draftFields(draft), {
       'name': 'Cabai',
       'species_name': 'Chili',
@@ -107,8 +121,18 @@ void main() {
       'stages_reached': 2,
       'photo_count': 1,
       'segments': [
-        {'stage': 'growing', 'label': 'Growing', 'start': '2026-11-01', 'days': 20},
-        {'stage': 'flowering', 'label': 'Flowering', 'start': '2026-11-21', 'days': 18},
+        {
+          'stage': 'growing',
+          'label': 'Growing',
+          'start': '2026-11-01',
+          'days': 20,
+        },
+        {
+          'stage': 'flowering',
+          'label': 'Flowering',
+          'start': '2026-11-21',
+          'days': 18,
+        },
       ],
       'longest_stage': {'stage': 'growing', 'label': 'Growing', 'days': 20},
       'chapters': [
@@ -118,8 +142,15 @@ void main() {
           'start': '2026-11-21',
           'day': 20,
           'photos': [
-            {'id': 9, 'url': 'u', 'stage': 'flowering', 'kind': 'stage', 'caption': '', 'day': 20,
-             'created_at': '2026-11-21T08:00:00Z'},
+            {
+              'id': 9,
+              'url': 'u',
+              'stage': 'flowering',
+              'kind': 'stage',
+              'caption': '',
+              'day': 20,
+              'created_at': '2026-11-21T08:00:00Z',
+            },
           ],
         },
       ],
@@ -150,19 +181,34 @@ void main() {
         health: HealthFilter.attention,
         sort: PlantSort.name,
       ).toQueryParameters(),
-      {'search': 'tomat', 'status': 'finished', 'stage': 'harvesting', 'health': 'attention', 'ordering': 'name'},
+      {
+        'search': 'tomat',
+        'status': 'finished',
+        'stage': 'harvesting',
+        'health': 'attention',
+        'ordering': 'name',
+      },
     );
     expect(const PlantQuery(search: 'x').hasFilters, isTrue);
     expect(const PlantQuery(sort: PlantSort.name).hasFilters, isFalse);
   });
 
   test('a field with the wrong type is an ApiException, not a crash', () {
-    expect(() => MyPlantsJson.plant({...plantJson, 'name': 42}), throwsA(isA<ApiException>()));
-    expect(() => MyPlantsJson.plant({...plantJson, 'perenual_species_id': '12'}), throwsA(isA<ApiException>()));
+    expect(
+      () => MyPlantsJson.plant({...plantJson, 'name': 42}),
+      throwsA(isA<ApiException>()),
+    );
+    expect(
+      () => MyPlantsJson.plant({...plantJson, 'perenual_species_id': '12'}),
+      throwsA(isA<ApiException>()),
+    );
   });
 
   test('a search of only spaces is not a filter', () {
     expect(const PlantQuery(search: '   ').hasFilters, isFalse);
-    expect(const PlantQuery(search: '   ').toQueryParameters().containsKey('search'), isFalse);
+    expect(
+      const PlantQuery(search: '   ').toQueryParameters().containsKey('search'),
+      isFalse,
+    );
   });
 }

@@ -71,7 +71,9 @@ class _AuthenticatedImageState extends State<AuthenticatedImage> {
     }
     final generation = AuthenticatedImage._generation;
     final bytes = await context.read<ApiClient>().getBytes(url);
-    if (generation != AuthenticatedImage._generation) return bytes; // logged out meanwhile
+    if (generation != AuthenticatedImage._generation) {
+      return bytes; // logged out meanwhile
+    }
     cache[url] = bytes;
     while (cache.length > AuthenticatedImage._cacheSize) {
       cache.remove(cache.keys.first);
@@ -93,7 +95,8 @@ class _AuthenticatedImageState extends State<AuthenticatedImage> {
             height: widget.height,
             gaplessPlayback: true,
             semanticLabel: widget.semanticLabel,
-            errorBuilder: (context, error, stackTrace) => _placeholder(colors, broken: true),
+            errorBuilder: (context, error, stackTrace) =>
+                _placeholder(colors, broken: true),
           );
         }
         return _placeholder(colors, broken: snapshot.hasError);

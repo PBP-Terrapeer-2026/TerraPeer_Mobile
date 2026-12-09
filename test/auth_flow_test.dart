@@ -27,7 +27,10 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Tomat balkon'), findsOneWidget); // My Plants list loaded
+      expect(
+        find.text('Tomat balkon'),
+        findsOneWidget,
+      ); // My Plants list loaded
     },
   );
 

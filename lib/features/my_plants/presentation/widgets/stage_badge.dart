@@ -16,7 +16,9 @@ class StageBadge extends StatelessWidget {
     return _Pill(
       icon: stage.icon,
       label: stage.label,
-      background: finished ? AppColors.line : AppColors.moss.withValues(alpha: 0.25),
+      background: finished
+          ? AppColors.line
+          : AppColors.moss.withValues(alpha: 0.25),
       foreground: finished ? AppColors.muted : AppColors.primaryDark,
     );
   }
@@ -45,13 +47,21 @@ class _Pill extends StatelessWidget {
   final Color background;
   final Color foreground;
 
-  const _Pill({required this.icon, required this.label, required this.background, required this.foreground});
+  const _Pill({
+    required this.icon,
+    required this.label,
+    required this.background,
+    required this.foreground,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(99)),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(99),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -61,7 +71,8 @@ class _Pill extends StatelessWidget {
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: foreground, fontWeight: FontWeight.w600),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: foreground, fontWeight: FontWeight.w600),
             ),
           ),
         ],

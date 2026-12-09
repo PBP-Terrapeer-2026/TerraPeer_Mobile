@@ -34,7 +34,10 @@ class PlantQuery {
   });
 
   bool get hasFilters =>
-      search.trim().isNotEmpty || status != PlantStatusFilter.all || stage != null || health != HealthFilter.all;
+      search.trim().isNotEmpty ||
+      status != PlantStatusFilter.all ||
+      stage != null ||
+      health != HealthFilter.all;
 
   PlantQuery copyWith({
     String? search,
@@ -54,12 +57,12 @@ class PlantQuery {
   }
 
   Map<String, String> toQueryParameters() => {
-        if (search.trim().isNotEmpty) 'search': search.trim(),
-        if (status != PlantStatusFilter.all) 'status': status.name,
-        if (stage != null) 'stage': stage!.value,
-        if (health != HealthFilter.all) 'health': health.name,
-        'ordering': sort.value,
-      };
+    if (search.trim().isNotEmpty) 'search': search.trim(),
+    if (status != PlantStatusFilter.all) 'status': status.name,
+    if (stage != null) 'stage': stage!.value,
+    if (health != HealthFilter.all) 'health': health.name,
+    'ordering': sort.value,
+  };
 
   @override
   bool operator ==(Object other) =>

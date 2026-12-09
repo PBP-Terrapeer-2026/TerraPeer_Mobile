@@ -42,8 +42,10 @@ class TerraPeerApp extends StatefulWidget {
 class _TerraPeerAppState extends State<TerraPeerApp> {
   late final GoRouter _router = createAppRouter(widget.auth);
   late final MyPlantsRepository _myPlants =
-      widget.myPlantsRepository ?? MyPlantsRepositoryImpl(MyPlantsRemoteDataSource(widget.apiClient));
-  late final PhotoPicker _photoPicker = widget.photoPicker ?? ImagePickerPhotoPicker();
+      widget.myPlantsRepository ??
+      MyPlantsRepositoryImpl(MyPlantsRemoteDataSource(widget.apiClient));
+  late final PhotoPicker _photoPicker =
+      widget.photoPicker ?? ImagePickerPhotoPicker();
 
   @override
   void dispose() {

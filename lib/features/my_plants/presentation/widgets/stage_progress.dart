@@ -17,9 +17,11 @@ class StageProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     const stages = GrowthStage.values;
-    Color lineColor(bool reached) => reached ? AppColors.primary : AppColors.line;
+    Color lineColor(bool reached) =>
+        reached ? AppColors.primary : AppColors.line;
     return Semantics(
-      label: 'Tahap ${current.index + 1} dari ${stages.length}: ${current.label}',
+      label:
+          'Tahap ${current.index + 1} dari ${stages.length}: ${current.label}',
       excludeSemantics: true,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -34,18 +36,28 @@ class StageProgress extends StatelessWidget {
                       Expanded(
                         child: stage.index == 0
                             ? const SizedBox.shrink()
-                            : Container(height: 2, color: lineColor(stage.index <= current.index)),
+                            : Container(
+                                height: 2,
+                                color: lineColor(stage.index <= current.index),
+                              ),
                       ),
                       CircleAvatar(
                         radius: 16,
-                        backgroundColor: stage.index <= current.index ? AppColors.primary : AppColors.line,
-                        foregroundColor: stage.index <= current.index ? AppColors.onPrimary : AppColors.muted,
+                        backgroundColor: stage.index <= current.index
+                            ? AppColors.primary
+                            : AppColors.line,
+                        foregroundColor: stage.index <= current.index
+                            ? AppColors.onPrimary
+                            : AppColors.muted,
                         child: Icon(stage.icon, size: 16),
                       ),
                       Expanded(
                         child: stage.index == stages.length - 1
                             ? const SizedBox.shrink()
-                            : Container(height: 2, color: lineColor(stage.index < current.index)),
+                            : Container(
+                                height: 2,
+                                color: lineColor(stage.index < current.index),
+                              ),
                       ),
                     ],
                   ),
@@ -58,8 +70,12 @@ class StageProgress extends StatelessWidget {
                         stage.label,
                         maxLines: 1,
                         style: textTheme.labelSmall?.copyWith(
-                          fontWeight: stage == current ? FontWeight.w700 : FontWeight.w400,
-                          color: stage == current ? AppColors.ink : AppColors.muted,
+                          fontWeight: stage == current
+                              ? FontWeight.w700
+                              : FontWeight.w400,
+                          color: stage == current
+                              ? AppColors.ink
+                              : AppColors.muted,
                         ),
                       ),
                     ),

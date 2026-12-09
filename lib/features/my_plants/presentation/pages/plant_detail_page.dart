@@ -39,7 +39,8 @@ class PlantDetailPage extends StatelessWidget {
                 IconButton(
                   tooltip: 'Rekap pertumbuhan',
                   icon: const Icon(Icons.auto_stories_outlined),
-                  onPressed: () => context.push(AppRoutes.myPlantRecap(plant.id)),
+                  onPressed: () =>
+                      context.push(AppRoutes.myPlantRecap(plant.id)),
                 ),
                 IconButton(
                   tooltip: 'Edit',
@@ -50,38 +51,48 @@ class PlantDetailPage extends StatelessWidget {
                   tooltip: 'Lainnya',
                   onSelected: (_) => _delete(context, plant),
                   itemBuilder: (context) => const [
-                    PopupMenuItem(value: 'delete', child: Text('Hapus tanaman')),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text('Hapus tanaman'),
+                    ),
                   ],
                 ),
               ],
       ),
       body: switch (provider.state) {
         LoadState.idle || LoadState.loading => const LoadingView(),
-        LoadState.error => ErrorView(message: provider.error!, onRetry: provider.load),
+        LoadState.error => ErrorView(
+          message: provider.error!,
+          onRetry: provider.load,
+        ),
         LoadState.ready => RefreshIndicator(
-            onRefresh: provider.load,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-              children: [
-                _Header(plant: plant!),
+          onRefresh: provider.load,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            children: [
+              _Header(plant: plant!),
+              const SizedBox(height: 16),
+              _StageSection(plant: plant, busy: provider.busy),
+              const SizedBox(height: 16),
+              const _CheckInSection(),
+              const SizedBox(height: 16),
+              const _PhotoDiary(),
+              if (plant.notes.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                _StageSection(plant: plant, busy: provider.busy),
-                const SizedBox(height: 16),
-                const _CheckInSection(),
-                const SizedBox(height: 16),
-                const _PhotoDiary(),
-                if (plant.notes.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _Section(title: 'Catatan', child: Text(plant.notes)),
-                ],
+                _Section(title: 'Catatan', child: Text(plant.notes)),
               ],
-            ),
+            ],
           ),
+        ),
       },
     );
   }
 
-  Future<void> _edit(BuildContext context, PlantDetailProvider provider, Plant plant) async {
+  Future<void> _edit(
+    BuildContext context,
+    PlantDetailProvider provider,
+    Plant plant,
+  ) async {
     final updated = await context.push<Plant>(AppRoutes.myPlantEdit(plant.id));
     if (updated != null) provider.replacePlant(updated);
   }
@@ -91,9 +102,14 @@ class PlantDetailPage extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Hapus ${plant.name}?'),
-        content: const Text('Foto dan check-in tanaman ini juga ikut terhapus. Tindakan ini tidak bisa dibatalkan.'),
+        content: const Text(
+          'Foto dan check-in tanaman ini juga ikut terhapus. Tindakan ini tidak bisa dibatalkan.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.pop(context, true),
@@ -140,7 +156,11 @@ class _Section extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
                 ),
                 ?trailing,
               ],
@@ -165,7 +185,10 @@ class _Header extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Hero(tag: 'plant-${plant.id}', child: PlantThumbnail(plant: plant, size: 96, radius: 16)),
+        Hero(
+          tag: 'plant-${plant.id}',
+          child: PlantThumbnail(plant: plant, size: 96, radius: 16),
+        ),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
@@ -174,7 +197,10 @@ class _Header extends StatelessWidget {
               Text(plant.name, style: textTheme.headlineSmall),
               Text(
                 plant.speciesName,
-                style: textTheme.bodyMedium?.copyWith(color: AppColors.muted, fontStyle: FontStyle.italic),
+                style: textTheme.bodyMedium?.copyWith(
+                  color: AppColors.muted,
+                  fontStyle: FontStyle.italic,
+                ),
               ),
               const SizedBox(height: 8),
               Wrap(
@@ -182,7 +208,8 @@ class _Header extends StatelessWidget {
                 runSpacing: 4,
                 children: [
                   StageBadge(stage: plant.stage),
-                  if (plant.latestCondition case final condition? when condition.needsAttention)
+                  if (plant.latestCondition case final condition?
+                      when condition.needsAttention)
                     AttentionBadge(condition: condition),
                 ],
               ),
@@ -290,7 +317,12 @@ class _StageChangeSheetState extends State<_StageChangeSheet> {
     final provider = context.watch<PlantDetailProvider>();
     final textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -313,7 +345,9 @@ class _StageChangeSheetState extends State<_StageChangeSheet> {
                       avatar: Icon(stage.icon, size: 16),
                       label: Text(stage.label),
                       selected: _stage == stage,
-                      onSelected: provider.busy ? null : (_) => setState(() => _stage = stage),
+                      onSelected: provider.busy
+                          ? null
+                          : (_) => setState(() => _stage = stage),
                     ),
               ],
             ),
@@ -324,17 +358,25 @@ class _StageChangeSheetState extends State<_StageChangeSheet> {
               controller: _caption,
               enabled: !provider.busy,
               maxLength: 200,
-              decoration: const InputDecoration(labelText: 'Keterangan (opsional)'),
+              decoration: const InputDecoration(
+                labelText: 'Keterangan (opsional)',
+              ),
             ),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text(_error!, style: const TextStyle(color: AppColors.danger)),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: AppColors.danger),
+                ),
               ),
             FilledButton(
               onPressed: provider.busy ? null : () => _save(provider),
               child: provider.busy
-                  ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : Text('Pindah ke ${_stage.label}'),
             ),
           ],
@@ -361,8 +403,22 @@ class _PhotoField extends StatelessWidget {
           child: SizedBox.square(
             dimension: 72,
             child: picked == null
-                ? const ColoredBox(color: AppColors.paper, child: Icon(Icons.image_outlined, color: AppColors.muted))
-                : Image.memory(picked.bytes, fit: BoxFit.cover, errorBuilder: (context, error, stackTrace) => const ColoredBox(color: AppColors.paper, child: Icon(Icons.broken_image_outlined, color: AppColors.muted))),
+                ? const ColoredBox(
+                    color: AppColors.paper,
+                    child: Icon(Icons.image_outlined, color: AppColors.muted),
+                  )
+                : Image.memory(
+                    picked.bytes,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) =>
+                        const ColoredBox(
+                          color: AppColors.paper,
+                          child: Icon(
+                            Icons.broken_image_outlined,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                  ),
           ),
         ),
         const SizedBox(width: 12),
@@ -397,7 +453,10 @@ class _CheckInSectionState extends State<_CheckInSection> {
     super.dispose();
   }
 
-  Future<void> _checkIn(PlantDetailProvider provider, PlantCondition condition) async {
+  Future<void> _checkIn(
+    PlantDetailProvider provider,
+    PlantCondition condition,
+  ) async {
     final note = _note.text;
     _note.clear();
     try {
@@ -435,13 +494,22 @@ class _CheckInSectionState extends State<_CheckInSection> {
               contentPadding: EdgeInsets.zero,
               leading: Icon(
                 today.condition.icon,
-                color: today.condition.needsAttention ? AppColors.warn : AppColors.primary,
+                color: today.condition.needsAttention
+                    ? AppColors.warn
+                    : AppColors.primary,
               ),
               title: Text('Hari ini: ${today.condition.label}'),
-              subtitle: Text(today.isPending ? 'Menyimpan...' : 'Check-in berikutnya bisa besok.'),
+              subtitle: Text(
+                today.isPending
+                    ? 'Menyimpan...'
+                    : 'Check-in berikutnya bisa besok.',
+              ),
             )
           else ...[
-            Text('Bagaimana kondisi tanamanmu hari ini?', style: textTheme.bodyMedium),
+            Text(
+              'Bagaimana kondisi tanamanmu hari ini?',
+              style: textTheme.bodyMedium,
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 6,
@@ -475,15 +543,22 @@ class _CheckInSectionState extends State<_CheckInSection> {
                 leading: Icon(
                   checkIn.condition.icon,
                   size: 20,
-                  color: checkIn.condition.needsAttention ? AppColors.warn : AppColors.primary,
+                  color: checkIn.condition.needsAttention
+                      ? AppColors.warn
+                      : AppColors.primary,
                 ),
                 title: Text(checkIn.condition.label),
-                subtitle: Text([
-                  formatDate(checkIn.checkedOn),
-                  if (checkIn.note.isNotEmpty) checkIn.note,
-                ].join(' · ')),
+                subtitle: Text(
+                  [
+                    formatDate(checkIn.checkedOn),
+                    if (checkIn.note.isNotEmpty) checkIn.note,
+                  ].join(' · '),
+                ),
                 trailing: checkIn.isPending
-                    ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    ? const SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
                     : IconButton(
                         tooltip: 'Hapus check-in',
                         icon: const Icon(Icons.delete_outline, size: 20),
@@ -493,7 +568,11 @@ class _CheckInSectionState extends State<_CheckInSection> {
             if (history.length > 5)
               TextButton(
                 onPressed: () => setState(() => _showAll = !_showAll),
-                child: Text(_showAll ? 'Tampilkan lebih sedikit' : 'Lihat semua (${history.length})'),
+                child: Text(
+                  _showAll
+                      ? 'Tampilkan lebih sedikit'
+                      : 'Lihat semua (${history.length})',
+                ),
               ),
           ],
         ],
@@ -531,7 +610,8 @@ class _PhotoDiary extends StatelessWidget {
       child: photos.isEmpty
           ? Text(
               'Belum ada foto. Foto rutin membantu melihat perkembangan tanaman.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.muted),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppColors.muted),
             )
           : GridView.builder(
               shrinkWrap: true,
@@ -562,10 +642,16 @@ class _PhotoDiary extends StatelessWidget {
                             bottom: 0,
                             child: Container(
                               color: Colors.black45,
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               child: Text(
                                 dayLabel(photo.day),
-                                style: const TextStyle(color: Colors.white, fontSize: 11),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                ),
                               ),
                             ),
                           ),
@@ -579,7 +665,11 @@ class _PhotoDiary extends StatelessWidget {
     );
   }
 
-  Future<void> _open(BuildContext context, PlantDetailProvider provider, PlantPhoto photo) async {
+  Future<void> _open(
+    BuildContext context,
+    PlantDetailProvider provider,
+    PlantPhoto photo,
+  ) async {
     final delete = await showDialog<bool>(
       context: context,
       builder: (context) => Dialog(
@@ -588,24 +678,33 @@ class _PhotoDiary extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Flexible(child: AuthenticatedImage(url: photo.url, fit: BoxFit.contain)),
+            Flexible(
+              child: AuthenticatedImage(url: photo.url, fit: BoxFit.contain),
+            ),
             ListTile(
               title: Text('${dayLabel(photo.day)} · ${photo.stage.label}'),
-              subtitle: Text([
-                photo.kind.label,
-                formatDate(photo.createdAt),
-                if (photo.caption.isNotEmpty) photo.caption,
-              ].join(' · ')),
+              subtitle: Text(
+                [
+                  photo.kind.label,
+                  formatDate(photo.createdAt),
+                  if (photo.caption.isNotEmpty) photo.caption,
+                ].join(' · '),
+              ),
             ),
             OverflowBar(
               alignment: MainAxisAlignment.end,
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context, true),
-                  style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.danger,
+                  ),
                   child: const Text('Hapus foto'),
                 ),
-                TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Tutup')),
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Tutup'),
+                ),
               ],
             ),
           ],

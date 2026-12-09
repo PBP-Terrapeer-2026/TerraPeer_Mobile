@@ -26,7 +26,8 @@ class PlantRecapPage extends StatefulWidget {
 class _PlantRecapPageState extends State<PlantRecapPage> {
   late Future<PlantRecap> _recap = _fetch();
 
-  Future<PlantRecap> _fetch() => context.read<MyPlantsRepository>().fetchRecap(widget.plantId);
+  Future<PlantRecap> _fetch() =>
+      context.read<MyPlantsRepository>().fetchRecap(widget.plantId);
 
   void _retry() => setState(() => _recap = _fetch());
 
@@ -34,7 +35,9 @@ class _PlantRecapPageState extends State<PlantRecapPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        leading: MyPlantsBackButton(fallback: AppRoutes.myPlantDetail(widget.plantId)),
+        leading: MyPlantsBackButton(
+          fallback: AppRoutes.myPlantDetail(widget.plantId),
+        ),
         title: const Text('Rekap pertumbuhan'),
       ),
       body: FutureBuilder<PlantRecap>(
@@ -43,12 +46,16 @@ class _PlantRecapPageState extends State<PlantRecapPage> {
           if (snapshot.hasError) {
             final error = snapshot.error;
             return ErrorView(
-              message: error is ApiException ? error.message : 'Rekap gagal dimuat.',
+              message: error is ApiException
+                  ? error.message
+                  : 'Rekap gagal dimuat.',
               onRetry: _retry,
             );
           }
           final recap = snapshot.data;
-          if (recap == null) return const LoadingView(message: 'Menyusun rekap...');
+          if (recap == null) {
+            return const LoadingView(message: 'Menyusun rekap...');
+          }
           return _RecapView(recap: recap);
         },
       ),
@@ -81,11 +88,19 @@ class _RecapView extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            _Fact(label: 'Tahap dicapai', value: '${recap.stagesReached}/${GrowthStage.values.length}'),
+            _Fact(
+              label: 'Tahap dicapai',
+              value: '${recap.stagesReached}/${GrowthStage.values.length}',
+            ),
             _Fact(label: 'Foto', value: '${recap.photoCount}'),
             _Fact(label: 'Check-in', value: '${recap.checkInTotal}'),
-            if (recap.healthyPercent != null) _Fact(label: 'Sehat', value: '${recap.healthyPercent}%'),
-            if (longest != null) _Fact(label: 'Tahap terlama', value: '${longest.stage.label} (${longest.days} h)'),
+            if (recap.healthyPercent != null)
+              _Fact(label: 'Sehat', value: '${recap.healthyPercent}%'),
+            if (longest != null)
+              _Fact(
+                label: 'Tahap terlama',
+                value: '${longest.stage.label} (${longest.days} h)',
+              ),
           ],
         ),
         if (recap.segments.isNotEmpty) ...[
@@ -94,13 +109,18 @@ class _RecapView extends StatelessWidget {
           const SizedBox(height: 8),
           _StageTimeline(segments: recap.segments),
         ],
-        if (recap.firstPhoto != null && recap.lastPhoto != null && recap.firstPhoto!.id != recap.lastPhoto!.id) ...[
+        if (recap.firstPhoto != null &&
+            recap.lastPhoto != null &&
+            recap.firstPhoto!.id != recap.lastPhoto!.id) ...[
           const SizedBox(height: 24),
           Text('Awal vs sekarang', style: textTheme.titleMedium),
           const SizedBox(height: 8),
           Row(
             children: [
-              for (final (label, photo) in [('Awal', recap.firstPhoto!), ('Terakhir', recap.lastPhoto!)]) ...[
+              for (final (label, photo) in [
+                ('Awal', recap.firstPhoto!),
+                ('Terakhir', recap.lastPhoto!),
+              ]) ...[
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -113,7 +133,10 @@ class _RecapView extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text('$label · ${dayLabel(photo.day)}', style: textTheme.labelMedium),
+                      Text(
+                        '$label · ${dayLabel(photo.day)}',
+                        style: textTheme.labelMedium,
+                      ),
                     ],
                   ),
                 ),
@@ -132,7 +155,10 @@ class _RecapView extends StatelessWidget {
         for (final chapter in recap.chapters)
           if (chapter.photos.isNotEmpty) ...[
             const SizedBox(height: 24),
-            Text('${chapter.stage.label} · mulai ${dayLabel(chapter.day)}', style: textTheme.titleMedium),
+            Text(
+              '${chapter.stage.label} · mulai ${dayLabel(chapter.day)}',
+              style: textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             SizedBox(
               height: 110,
@@ -142,7 +168,11 @@ class _RecapView extends StatelessWidget {
                 separatorBuilder: (_, _) => const SizedBox(width: 6),
                 itemBuilder: (context, i) => ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: AuthenticatedImage(url: chapter.photos[i].url, width: 110, height: 110),
+                  child: AuthenticatedImage(
+                    url: chapter.photos[i].url,
+                    width: 110,
+                    height: 110,
+                  ),
                 ),
               ),
             ),
@@ -172,8 +202,17 @@ class _Fact extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(value, style: textTheme.titleMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
-          Text(label, style: textTheme.labelSmall?.copyWith(color: AppColors.muted)),
+          Text(
+            value,
+            style: textTheme.titleMedium?.copyWith(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          Text(
+            label,
+            style: textTheme.labelSmall?.copyWith(color: AppColors.muted),
+          ),
         ],
       ),
     );
@@ -182,7 +221,13 @@ class _Fact extends StatelessWidget {
 
 /// One bar split by stage, each part as wide as the days it took.
 class _StageTimeline extends StatelessWidget {
-  static const _colors = [AppColors.moss, AppColors.sun, AppColors.clay, AppColors.primary, AppColors.muted];
+  static const _colors = [
+    AppColors.moss,
+    AppColors.sun,
+    AppColors.clay,
+    AppColors.primary,
+    AppColors.muted,
+  ];
 
   final List<StageSegment> segments;
 
@@ -203,7 +248,9 @@ class _StageTimeline extends StatelessWidget {
                 for (final s in segments)
                   Expanded(
                     flex: s.days < 1 ? 1 : s.days,
-                    child: ColoredBox(color: _colors[s.stage.index % _colors.length]),
+                    child: ColoredBox(
+                      color: _colors[s.stage.index % _colors.length],
+                    ),
                   ),
               ],
             ),
@@ -224,7 +271,9 @@ class _StageTimeline extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Expanded(child: Text(s.stage.label, style: textTheme.bodyMedium)),
+                Expanded(
+                  child: Text(s.stage.label, style: textTheme.bodyMedium),
+                ),
                 Text(
                   '${daysLabel(s.days)} · mulai ${formatDate(s.start)}',
                   style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
@@ -250,7 +299,10 @@ class _ConditionBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          SizedBox(width: 130, child: Text(row.condition.label, overflow: TextOverflow.ellipsis)),
+          SizedBox(
+            width: 130,
+            child: Text(row.condition.label, overflow: TextOverflow.ellipsis),
+          ),
           Expanded(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),
@@ -258,11 +310,16 @@ class _ConditionBar extends StatelessWidget {
                 value: share,
                 minHeight: 8,
                 backgroundColor: AppColors.line,
-                color: row.condition.needsAttention ? AppColors.sun : AppColors.primary,
+                color: row.condition.needsAttention
+                    ? AppColors.sun
+                    : AppColors.primary,
               ),
             ),
           ),
-          SizedBox(width: 36, child: Text('${row.count}', textAlign: TextAlign.end)),
+          SizedBox(
+            width: 36,
+            child: Text('${row.count}', textAlign: TextAlign.end),
+          ),
         ],
       ),
     );

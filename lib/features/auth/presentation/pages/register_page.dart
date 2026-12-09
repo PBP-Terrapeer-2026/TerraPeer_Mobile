@@ -51,10 +51,10 @@ class _RegisterPageState extends State<RegisterPage> {
     setState(() => _submitting = true);
     try {
       await context.read<AuthProvider>().register(
-            username: _usernameController.text,
-            password: _passwordController.text,
-            passwordConfirmation: _confirmController.text,
-          );
+        username: _usernameController.text,
+        password: _passwordController.text,
+        passwordConfirmation: _confirmController.text,
+      );
       // The router moves on to the requested page once logged in.
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -66,7 +66,8 @@ class _RegisterPageState extends State<RegisterPage> {
         _serverErrors = fields;
         _errorMessage = fields.isEmpty ? e.message : null;
       });
-      _formKey.currentState!.validate(); // show the server messages under the fields
+      _formKey.currentState!
+          .validate(); // show the server messages under the fields
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -85,7 +86,9 @@ class _RegisterPageState extends State<RegisterPage> {
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) return 'Password wajib diisi.';
     if (value.length < 8) return 'Password minimal 8 karakter.';
-    if (RegExp(r'^\d+$').hasMatch(value)) return 'Password tidak boleh hanya angka.';
+    if (RegExp(r'^\d+$').hasMatch(value)) {
+      return 'Password tidak boleh hanya angka.';
+    }
     return _serverErrors['password1'];
   }
 
@@ -124,15 +127,22 @@ class _RegisterPageState extends State<RegisterPage> {
                     children: [
                       const Icon(Icons.eco, size: 56, color: AppColors.primary),
                       const SizedBox(height: 12),
-                      Text('Buat akun TerraPeer', textAlign: TextAlign.center, style: textTheme.headlineSmall),
+                      Text(
+                        'Buat akun TerraPeer',
+                        textAlign: TextAlign.center,
+                        style: textTheme.headlineSmall,
+                      ),
                       const SizedBox(height: 6),
                       Text(
                         'Akun ini juga bisa dipakai untuk masuk di situs web.',
                         textAlign: TextAlign.center,
-                        style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: AppColors.muted,
+                        ),
                       ),
                       const SizedBox(height: 28),
-                      if (_errorMessage != null) AuthErrorBanner(message: _errorMessage!),
+                      if (_errorMessage != null)
+                        AuthErrorBanner(message: _errorMessage!),
                       TextFormField(
                         controller: _usernameController,
                         enabled: !_submitting,
@@ -153,12 +163,21 @@ class _RegisterPageState extends State<RegisterPage> {
                         textInputAction: TextInputAction.next,
                         decoration: InputDecoration(
                           labelText: 'Password',
-                          helperText: 'Minimal 8 karakter, jangan yang mudah ditebak.',
+                          helperText:
+                              'Minimal 8 karakter, jangan yang mudah ditebak.',
                           prefixIcon: const Icon(Icons.lock_outline),
                           suffixIcon: IconButton(
-                            tooltip: _obscurePassword ? 'Tampilkan password' : 'Sembunyikan password',
-                            icon: Icon(_obscurePassword ? Icons.visibility : Icons.visibility_off),
-                            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                            tooltip: _obscurePassword
+                                ? 'Tampilkan password'
+                                : 'Sembunyikan password',
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility
+                                  : Icons.visibility_off,
+                            ),
+                            onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
                           ),
                         ),
                         validator: _validatePassword,
@@ -184,7 +203,9 @@ class _RegisterPageState extends State<RegisterPage> {
                             ? const SizedBox(
                                 height: 20,
                                 width: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : const Text('Daftar'),
                       ),
@@ -194,12 +215,16 @@ class _RegisterPageState extends State<RegisterPage> {
                         children: [
                           Text(
                             'Sudah punya akun?',
-                            style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: AppColors.muted,
+                            ),
                           ),
                           TextButton(
                             onPressed: _submitting
                                 ? null
-                                : () => context.go(withReturnPath(AppRoutes.login, current)),
+                                : () => context.go(
+                                    withReturnPath(AppRoutes.login, current),
+                                  ),
                             child: const Text('Masuk'),
                           ),
                         ],

@@ -31,7 +31,9 @@ void main() {
     expect(find.text('Selamat datang di TerraPeer'), findsOneWidget);
   });
 
-  testWidgets('register checks the form before calling the server', (tester) async {
+  testWidgets('register checks the form before calling the server', (
+    tester,
+  ) async {
     final auth = await pumpTerraPeer(tester, loggedIn: false);
     await openRegister(tester);
 
@@ -41,13 +43,18 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Daftar'));
     await tester.pump();
 
-    expect(find.text('Hanya huruf, angka, dan @ . + - _ yang diperbolehkan.'), findsOneWidget);
+    expect(
+      find.text('Hanya huruf, angka, dan @ . + - _ yang diperbolehkan.'),
+      findsOneWidget,
+    );
     expect(find.text('Password tidak boleh hanya angka.'), findsOneWidget);
     expect(find.text('Password tidak sama.'), findsOneWidget);
     expect(auth.isAuthenticated, isFalse);
   });
 
-  testWidgets('a taken username shows the server message under the field', (tester) async {
+  testWidgets('a taken username shows the server message under the field', (
+    tester,
+  ) async {
     final auth = await pumpTerraPeer(tester, loggedIn: false);
     await openRegister(tester);
 
@@ -57,7 +64,10 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Daftar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('A user with that username already exists.'), findsOneWidget);
+    expect(
+      find.text('A user with that username already exists.'),
+      findsOneWidget,
+    );
     expect(auth.isAuthenticated, isFalse);
   });
 
@@ -71,9 +81,14 @@ void main() {
     expect(find.text('Selamat datang kembali'), findsOneWidget);
   });
 
-  testWidgets('logout revokes the token through the repository', (tester) async {
+  testWidgets('logout revokes the token through the repository', (
+    tester,
+  ) async {
     final repo = FakeAuthRepository(
-      stored: const Session(username: FakeAuthRepository.validUsername, token: 'test-token'),
+      stored: const Session(
+        username: FakeAuthRepository.validUsername,
+        token: 'test-token',
+      ),
     );
     final auth = await pumpTerraPeer(tester, repository: repo);
 

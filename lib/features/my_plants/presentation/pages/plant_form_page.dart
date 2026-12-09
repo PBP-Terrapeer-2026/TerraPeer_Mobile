@@ -65,7 +65,9 @@ class _PlantFormPageState extends State<PlantFormPage> {
       _loadError = null;
     });
     try {
-      final plant = await context.read<MyPlantsRepository>().fetchPlant(widget.plantId!);
+      final plant = await context.read<MyPlantsRepository>().fetchPlant(
+        widget.plantId!,
+      );
       if (!mounted) return;
       _name.text = plant.name;
       _notes.text = plant.notes;
@@ -123,7 +125,9 @@ class _PlantFormPageState extends State<PlantFormPage> {
       list.upsert(plant);
       if (!mounted) return;
       if (widget.isEdit) {
-        context.canPop() ? context.pop(plant) : context.go(AppRoutes.myPlantDetail(plant.id));
+        context.canPop()
+            ? context.pop(plant)
+            : context.go(AppRoutes.myPlantDetail(plant.id));
       } else {
         // Replace the form with the new plant's page, so back goes to the list.
         context.pushReplacement(AppRoutes.myPlantDetail(plant.id));
@@ -131,13 +135,21 @@ class _PlantFormPageState extends State<PlantFormPage> {
     } on ApiException catch (e) {
       if (!mounted) return;
       final fields = {
-        for (final f in const ['name', 'species_name', 'planted_on', 'notes', 'photo'])
+        for (final f in const [
+          'name',
+          'species_name',
+          'planted_on',
+          'notes',
+          'photo',
+        ])
           if (e.errorFor(f) != null) f: e.errorFor(f)!,
       };
       setState(() {
         _serverErrors = fields;
         // The date and photo have no error text of their own: show those on top.
-        _error = fields.isEmpty ? e.message : (fields['planted_on'] ?? fields['photo']);
+        _error = fields.isEmpty
+            ? e.message
+            : (fields['planted_on'] ?? fields['photo']);
       });
       _formKey.currentState!.validate();
     } finally {
@@ -151,15 +163,17 @@ class _PlantFormPageState extends State<PlantFormPage> {
     return Scaffold(
       appBar: AppBar(
         leading: MyPlantsBackButton(
-          fallback: widget.isEdit ? AppRoutes.myPlantDetail(widget.plantId!) : AppRoutes.myPlants,
+          fallback: widget.isEdit
+              ? AppRoutes.myPlantDetail(widget.plantId!)
+              : AppRoutes.myPlants,
         ),
         title: Text(title),
       ),
       body: _loading
           ? const LoadingView()
           : _loadError != null
-              ? ErrorView(message: _loadError!, onRetry: _load)
-              : _form(context),
+          ? ErrorView(message: _loadError!, onRetry: _load)
+          : _form(context),
     );
   }
 
@@ -197,8 +211,9 @@ class _PlantFormPageState extends State<PlantFormPage> {
                       hintText: 'mis. Tomat balkon',
                       prefixIcon: Icon(Icons.label_outline),
                     ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Nama wajib diisi.' : _serverErrors['name'],
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Nama wajib diisi.'
+                        : _serverErrors['name'],
                   ),
                   const SizedBox(height: 8),
                   _SpeciesField(
@@ -206,9 +221,11 @@ class _PlantFormPageState extends State<PlantFormPage> {
                     enabled: !_saving,
                     onControllerReady: (c) => _species = c,
                     onSelected: (s) => _speciesId = s.id,
-                    onTyped: () => _speciesId = null, // typed by hand: no catalogue link
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Spesies wajib diisi.' : _serverErrors['species_name'],
+                    onTyped: () =>
+                        _speciesId = null, // typed by hand: no catalogue link
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Spesies wajib diisi.'
+                        : _serverErrors['species_name'],
                   ),
                   const SizedBox(height: 16),
                   InputDecorator(
@@ -220,8 +237,17 @@ class _PlantFormPageState extends State<PlantFormPage> {
                       onTap: _saving ? null : _pickDate,
                       child: Row(
                         children: [
-                          Expanded(child: Text(formatDate(_plantedOn), style: textTheme.bodyLarge)),
-                          const Icon(Icons.edit_calendar_outlined, size: 20, color: AppColors.muted),
+                          Expanded(
+                            child: Text(
+                              formatDate(_plantedOn),
+                              style: textTheme.bodyLarge,
+                            ),
+                          ),
+                          const Icon(
+                            Icons.edit_calendar_outlined,
+                            size: 20,
+                            color: AppColors.muted,
+                          ),
                         ],
                       ),
                     ),
@@ -242,7 +268,10 @@ class _PlantFormPageState extends State<PlantFormPage> {
                   ),
                   if (!widget.isEdit) ...[
                     const SizedBox(height: 8),
-                    Text('Foto pertama (opsional)', style: textTheme.titleSmall),
+                    Text(
+                      'Foto pertama (opsional)',
+                      style: textTheme.titleSmall,
+                    ),
                     const SizedBox(height: 8),
                     Row(
                       children: [
@@ -253,9 +282,24 @@ class _PlantFormPageState extends State<PlantFormPage> {
                             child: _photo == null
                                 ? const ColoredBox(
                                     color: AppColors.paper,
-                                    child: Icon(Icons.image_outlined, color: AppColors.muted),
+                                    child: Icon(
+                                      Icons.image_outlined,
+                                      color: AppColors.muted,
+                                    ),
                                   )
-                                : Image.memory(_photo!.bytes, fit: BoxFit.cover, errorBuilder: (context, error, stackTrace) => const ColoredBox(color: AppColors.paper, child: Icon(Icons.broken_image_outlined, color: AppColors.muted))),
+                                : Image.memory(
+                                    _photo!.bytes,
+                                    fit: BoxFit.cover,
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            const ColoredBox(
+                                              color: AppColors.paper,
+                                              child: Icon(
+                                                Icons.broken_image_outlined,
+                                                color: AppColors.muted,
+                                              ),
+                                            ),
+                                  ),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -263,13 +307,17 @@ class _PlantFormPageState extends State<PlantFormPage> {
                           child: OutlinedButton.icon(
                             onPressed: _saving ? null : _pickPhoto,
                             icon: const Icon(Icons.add_a_photo_outlined),
-                            label: Text(_photo == null ? 'Tambah foto' : 'Ganti foto'),
+                            label: Text(
+                              _photo == null ? 'Tambah foto' : 'Ganti foto',
+                            ),
                           ),
                         ),
                         if (_photo != null)
                           IconButton(
                             tooltip: 'Hapus foto',
-                            onPressed: _saving ? null : () => setState(() => _photo = null),
+                            onPressed: _saving
+                                ? null
+                                : () => setState(() => _photo = null),
                             icon: const Icon(Icons.close),
                           ),
                       ],
@@ -279,8 +327,15 @@ class _PlantFormPageState extends State<PlantFormPage> {
                   FilledButton(
                     onPressed: _saving ? null : _save,
                     child: _saving
-                        ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(widget.isEdit ? 'Simpan perubahan' : 'Tambah tanaman'),
+                        ? const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(
+                            widget.isEdit
+                                ? 'Simpan perubahan'
+                                : 'Tambah tanaman',
+                          ),
                   ),
                 ],
               ),
@@ -333,7 +388,9 @@ class _SpeciesFieldState extends State<_SpeciesField> {
     final query = value.text.trim();
     _timer?.cancel();
     final previous = _pending;
-    if (previous != null && !previous.isCompleted) previous.complete(const []); // superseded
+    if (previous != null && !previous.isCompleted) {
+      previous.complete(const []); // superseded
+    }
     _pending = null;
     if (query.length < 2) return Future.value(const []);
 
@@ -343,11 +400,16 @@ class _SpeciesFieldState extends State<_SpeciesField> {
     _timer = Timer(_debounce, () async {
       try {
         final results = await repository.searchSpecies(query);
-        final current = identical(_pending, completer); // not superseded by newer typing
+        final current = identical(
+          _pending,
+          completer,
+        ); // not superseded by newer typing
         if (mounted && current && _hint != null) setState(() => _hint = null);
         if (!completer.isCompleted) completer.complete(results);
       } on ApiException catch (e) {
-        if (mounted && identical(_pending, completer)) setState(() => _hint = e.message);
+        if (mounted && identical(_pending, completer)) {
+          setState(() => _hint = e.message);
+        }
         if (!completer.isCompleted) completer.complete(const []);
       }
     });
@@ -377,7 +439,10 @@ class _SpeciesFieldState extends State<_SpeciesField> {
                     title: Text(option.name),
                     subtitle: option.scientificName.isEmpty
                         ? null
-                        : Text(option.scientificName, style: const TextStyle(fontStyle: FontStyle.italic)),
+                        : Text(
+                            option.scientificName,
+                            style: const TextStyle(fontStyle: FontStyle.italic),
+                          ),
                     onTap: () => onSelected(option),
                   ),
               ],

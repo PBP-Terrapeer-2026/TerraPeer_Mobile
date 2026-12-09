@@ -12,8 +12,10 @@ enum PhotoKind {
 
   const PhotoKind(this.value, this.label);
 
-  static PhotoKind fromValue(String? value) =>
-      values.firstWhere((k) => k.value == value, orElse: () => PhotoKind.progress);
+  static PhotoKind fromValue(String? value) => values.firstWhere(
+    (k) => k.value == value,
+    orElse: () => PhotoKind.progress,
+  );
 }
 
 /// One entry of a plant's photo diary.

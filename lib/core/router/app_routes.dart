@@ -28,5 +28,7 @@ class AppRoutes {
 /// login and register pages still returns the user to the page they wanted.
 String withReturnPath(String path, Uri current) {
   final from = current.queryParameters['from'];
-  return from == null ? path : Uri(path: path, queryParameters: {'from': from}).toString();
+  return from == null
+      ? path
+      : Uri(path: path, queryParameters: {'from': from}).toString();
 }

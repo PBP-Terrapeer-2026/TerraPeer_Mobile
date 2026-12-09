@@ -37,12 +37,18 @@ class AuthRemoteDataSource {
   }) async {
     final json = await _api.post(
       '/auth/register/',
-      body: {'username': username, 'password1': password, 'password2': passwordConfirmation},
+      body: {
+        'username': username,
+        'password1': password,
+        'password2': passwordConfirmation,
+      },
       authenticated: false,
     );
     final token = json is Map<String, dynamic> ? json['token'] : null;
     if (token is! String || token.isEmpty) {
-      throw const ApiException(message: 'Respons pendaftaran dari server tidak valid.');
+      throw const ApiException(
+        message: 'Respons pendaftaran dari server tidak valid.',
+      );
     }
     return token;
   }

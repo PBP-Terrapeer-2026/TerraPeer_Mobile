@@ -15,10 +15,23 @@ void main() {
   setUp(() {
     repo = FakeMyPlantsRepository([
       samplePlant(id: 1, name: 'Tomat'),
-      samplePlant(id: 2, name: 'Cabai', species: 'Chili pepper', condition: PlantCondition.pests),
-      samplePlant(id: 3, name: 'Selada', species: 'Lettuce', stage: GrowthStage.finished),
+      samplePlant(
+        id: 2,
+        name: 'Cabai',
+        species: 'Chili pepper',
+        condition: PlantCondition.pests,
+      ),
+      samplePlant(
+        id: 3,
+        name: 'Selada',
+        species: 'Lettuce',
+        stage: GrowthStage.finished,
+      ),
     ]);
-    provider = MyPlantsProvider(repo, searchDebounce: const Duration(milliseconds: 10));
+    provider = MyPlantsProvider(
+      repo,
+      searchDebounce: const Duration(milliseconds: 10),
+    );
   });
 
   tearDown(() => provider.dispose());
@@ -81,8 +94,12 @@ void main() {
   test('a slow older response never overwrites a newer one', () async {
     await provider.refresh();
     repo.failReads = null;
-    final slow = provider.applyQuery(const PlantQuery(status: PlantStatusFilter.finished));
-    final fast = provider.applyQuery(const PlantQuery(status: PlantStatusFilter.active));
+    final slow = provider.applyQuery(
+      const PlantQuery(status: PlantStatusFilter.finished),
+    );
+    final fast = provider.applyQuery(
+      const PlantQuery(status: PlantStatusFilter.active),
+    );
     await Future.wait([slow, fast]);
 
     expect(provider.query.status, PlantStatusFilter.active);
@@ -107,7 +124,10 @@ void main() {
 
   test('a refused delete puts the plant back in its place', () async {
     await provider.refresh();
-    repo.failNextWrite = const ApiException(statusCode: 409, message: 'Masih dipakai di jurnal.');
+    repo.failNextWrite = const ApiException(
+      statusCode: 409,
+      message: 'Masih dipakai di jurnal.',
+    );
 
     await expectLater(provider.deletePlant(2), throwsA(isA<ApiException>()));
     expect(provider.plants.map((p) => p.id), [1, 2, 3]);
@@ -130,7 +150,10 @@ void main() {
   test('a refused bulk delete restores all plants', () async {
     await provider.refresh();
     provider.selectAll();
-    repo.failNextWrite = const ApiException(statusCode: 404, message: 'Tidak ditemukan.');
+    repo.failNextWrite = const ApiException(
+      statusCode: 404,
+      message: 'Tidak ditemukan.',
+    );
 
     await expectLater(provider.deleteSelected(), throwsA(isA<ApiException>()));
     expect(provider.plants, hasLength(3));
@@ -152,7 +175,12 @@ void main() {
     provider.upsert(samplePlant(id: 9, name: 'Bayam'));
     provider.upsert(samplePlant(id: 1, name: 'Tomat ceri'));
 
-    expect(provider.plants.map((p) => p.name), ['Bayam', 'Tomat ceri', 'Cabai', 'Selada']);
+    expect(provider.plants.map((p) => p.name), [
+      'Bayam',
+      'Tomat ceri',
+      'Cabai',
+      'Selada',
+    ]);
   });
 
   test('a different user never sees the previous list', () async {
@@ -184,28 +212,36 @@ void main() {
     expect(provider.stats.total, 2);
   });
 
-  test('a delete that fails after another user logs in changes nothing', () async {
-    await provider.refresh();
-    repo.gate = Completer<void>();
-    repo.failNextWrite = const ApiException(message: 'Gagal.');
-    final pending = provider.deletePlant(1);
+  test(
+    'a delete that fails after another user logs in changes nothing',
+    () async {
+      await provider.refresh();
+      repo.gate = Completer<void>();
+      repo.failNextWrite = const ApiException(message: 'Gagal.');
+      final pending = provider.deletePlant(1);
 
-    provider.setOwner('pengguna-lain');
-    repo.gate!.complete();
-    await pending;
+      provider.setOwner('pengguna-lain');
+      repo.gate!.complete();
+      await pending;
 
-    expect(provider.plants, isEmpty);
-    expect(provider.stats.total, 0);
-  });
+      expect(provider.plants, isEmpty);
+      expect(provider.stats.total, 0);
+    },
+  );
 
-  test('with a filter active, an added plant is checked by the server', () async {
-    await provider.applyQuery(const PlantQuery(status: PlantStatusFilter.finished));
-    final before = repo.queries.length;
+  test(
+    'with a filter active, an added plant is checked by the server',
+    () async {
+      await provider.applyQuery(
+        const PlantQuery(status: PlantStatusFilter.finished),
+      );
+      final before = repo.queries.length;
 
-    provider.upsert(samplePlant(id: 9, name: 'Bayam'));
-    await Future<void>.delayed(Duration.zero);
+      provider.upsert(samplePlant(id: 9, name: 'Bayam'));
+      await Future<void>.delayed(Duration.zero);
 
-    expect(repo.queries.length, before + 1);
-    expect(provider.plants.map((p) => p.name), ['Selada']);
-  });
+      expect(repo.queries.length, before + 1);
+      expect(provider.plants.map((p) => p.name), ['Selada']);
+    },
+  );
 }

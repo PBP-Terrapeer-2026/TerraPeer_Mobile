@@ -17,7 +17,8 @@ import 'providers/plant_detail_provider.dart';
 final List<RouteBase> myPlantsRoutes = [
   GoRoute(
     path: AppRoutes.myPlantsAdd,
-    pageBuilder: (context, state) => fadeTransitionPage(state: state, child: const PlantFormPage()),
+    pageBuilder: (context, state) =>
+        fadeTransitionPage(state: state, child: const PlantFormPage()),
   ),
   GoRoute(
     path: '${AppRoutes.myPlants}/:id',
@@ -65,8 +66,14 @@ class _PlantNotFound extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(leading: const MyPlantsBackButton(), title: const Text('My Plants')),
-      body: const EmptyView(icon: Icons.search_off, message: 'Tanaman tidak ditemukan.'),
+      appBar: AppBar(
+        leading: const MyPlantsBackButton(),
+        title: const Text('My Plants'),
+      ),
+      body: const EmptyView(
+        icon: Icons.search_off,
+        message: 'Tanaman tidak ditemukan.',
+      ),
     );
   }
 }

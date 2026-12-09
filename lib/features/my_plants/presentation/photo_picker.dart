@@ -11,7 +11,10 @@ enum PhotoSource { camera, gallery }
 class PhotoPickException implements Exception {
   final String message;
 
-  const PhotoPickException([this.message = 'Kamera atau galeri tidak bisa dibuka. Periksa izin aplikasi.']);
+  const PhotoPickException([
+    this.message =
+        'Kamera atau galeri tidak bisa dibuka. Periksa izin aplikasi.',
+  ]);
 
   @override
   String toString() => message;
@@ -25,7 +28,8 @@ abstract class PhotoPicker {
 class ImagePickerPhotoPicker implements PhotoPicker {
   final ImagePicker _picker;
 
-  ImagePickerPhotoPicker([ImagePicker? picker]) : _picker = picker ?? ImagePicker();
+  ImagePickerPhotoPicker([ImagePicker? picker])
+    : _picker = picker ?? ImagePicker();
 
   @override
   Future<PhotoUpload?> pick(PhotoSource source) async {
@@ -33,7 +37,9 @@ class ImagePickerPhotoPicker implements PhotoPicker {
     // the type and size, strips EXIF (location) and re-encodes the image.
     try {
       final file = await _picker.pickImage(
-        source: source == PhotoSource.camera ? ImageSource.camera : ImageSource.gallery,
+        source: source == PhotoSource.camera
+            ? ImageSource.camera
+            : ImageSource.gallery,
         maxWidth: 1600,
         maxHeight: 1600,
         imageQuality: 85,

@@ -104,7 +104,10 @@ class _LoginPageState extends State<LoginPage> {
                         duration: const Duration(milliseconds: 200),
                         child: _errorMessage == null
                             ? const SizedBox.shrink()
-                            : AuthErrorBanner(key: ValueKey(_errorMessage), message: _errorMessage!),
+                            : AuthErrorBanner(
+                                key: ValueKey(_errorMessage),
+                                message: _errorMessage!,
+                              ),
                       ),
                       TextFormField(
                         controller: _usernameController,
@@ -170,13 +173,19 @@ class _LoginPageState extends State<LoginPage> {
                         children: [
                           Text(
                             'Belum punya akun?',
-                            style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: AppColors.muted,
+                            ),
                           ),
                           TextButton(
                             onPressed: _submitting
                                 ? null
                                 : () => context.go(
-                                    withReturnPath(AppRoutes.register, GoRouterState.of(context).uri)),
+                                    withReturnPath(
+                                      AppRoutes.register,
+                                      GoRouterState.of(context).uri,
+                                    ),
+                                  ),
                             child: const Text('Daftar'),
                           ),
                         ],

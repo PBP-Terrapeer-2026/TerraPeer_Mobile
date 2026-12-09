@@ -12,5 +12,10 @@ class PlantStats {
     required this.needsAttention,
   });
 
-  static const empty = PlantStats(total: 0, active: 0, finished: 0, needsAttention: 0);
+  static const empty = PlantStats(
+    total: 0,
+    active: 0,
+    finished: 0,
+    needsAttention: 0,
+  );
 }

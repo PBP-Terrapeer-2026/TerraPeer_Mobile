@@ -37,7 +37,8 @@ void main() {
   });
 
   testWidgets('load error offers a retry that works', (tester) async {
-    final repo = FakeMyPlantsRepository()..failReads = const ApiException(message: 'Server sedang sibuk.');
+    final repo = FakeMyPlantsRepository()
+      ..failReads = const ApiException(message: 'Server sedang sibuk.');
     await pumpTerraPeer(tester, myPlants: repo);
     await openMyPlants(tester);
     expect(find.text('Server sedang sibuk.'), findsOneWidget);
@@ -49,11 +50,17 @@ void main() {
   });
 
   testWidgets('search filters through the server', (tester) async {
-    final repo = FakeMyPlantsRepository([samplePlant(id: 1, name: 'Tomat'), samplePlant(id: 2, name: 'Cabai')]);
+    final repo = FakeMyPlantsRepository([
+      samplePlant(id: 1, name: 'Tomat'),
+      samplePlant(id: 2, name: 'Cabai'),
+    ]);
     await pumpTerraPeer(tester, myPlants: repo);
     await openMyPlants(tester);
 
-    await tester.enterText(find.widgetWithText(TextField, 'Cari nama atau spesies'), 'cab');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Cari nama atau spesies'),
+      'cab',
+    );
     await tester.pump(const Duration(milliseconds: 400)); // debounce
     await tester.pumpAndSettle();
 
@@ -62,7 +69,9 @@ void main() {
     expect(repo.queries.last.search, 'cab');
   });
 
-  testWidgets('"Perlu dicek" chip shows only plants needing attention', (tester) async {
+  testWidgets('"Perlu dicek" chip shows only plants needing attention', (
+    tester,
+  ) async {
     final repo = FakeMyPlantsRepository([
       samplePlant(id: 1, name: 'Tomat'),
       samplePlant(id: 2, name: 'Cabai', condition: PlantCondition.wilting),
@@ -80,7 +89,9 @@ void main() {
     expect(find.text('Cabai'), findsOneWidget);
   });
 
-  testWidgets('long-press selects plants and bulk delete removes them', (tester) async {
+  testWidgets('long-press selects plants and bulk delete removes them', (
+    tester,
+  ) async {
     final repo = FakeMyPlantsRepository([
       samplePlant(id: 1, name: 'Tomat'),
       samplePlant(id: 2, name: 'Cabai'),
@@ -107,9 +118,14 @@ void main() {
     expect(find.text('2 tanaman dihapus.'), findsOneWidget);
   });
 
-  testWidgets('swipe to delete; a refused delete brings the plant back', (tester) async {
+  testWidgets('swipe to delete; a refused delete brings the plant back', (
+    tester,
+  ) async {
     final repo = FakeMyPlantsRepository([samplePlant(id: 1, name: 'Tomat')])
-      ..failNextWrite = const ApiException(statusCode: 409, message: 'Tanaman ini masih dipakai di jurnal.');
+      ..failNextWrite = const ApiException(
+        statusCode: 409,
+        message: 'Tanaman ini masih dipakai di jurnal.',
+      );
     await pumpTerraPeer(tester, myPlants: repo);
     await openMyPlants(tester);
 
@@ -122,13 +138,17 @@ void main() {
     expect(find.text('Tomat'), findsOneWidget);
   });
 
-  testWidgets('add a plant with a photo, then land on its page', (tester) async {
+  testWidgets('add a plant with a photo, then land on its page', (
+    tester,
+  ) async {
     final repo = FakeMyPlantsRepository([]);
     final picker = FakePhotoPicker();
     await pumpTerraPeer(tester, myPlants: repo, photoPicker: picker);
     await openMyPlants(tester);
 
-    await tester.tap(find.widgetWithText(FloatingActionButton, 'Tambah tanaman'));
+    await tester.tap(
+      find.widgetWithText(FloatingActionButton, 'Tambah tanaman'),
+    );
     await tester.pumpAndSettle();
 
     // Empty form: validation runs before any request.
@@ -139,7 +159,9 @@ void main() {
     expect(repo.calls, isEmpty);
 
     await tester.enterText(field('Spesies'), 'Basil');
-    await tester.pump(const Duration(milliseconds: 500)); // species suggestions debounce
+    await tester.pump(
+      const Duration(milliseconds: 500),
+    ); // species suggestions debounce
     expect(repo.calls, ['species:Basil']);
     // Typing the name moves focus away, which closes the suggestions.
     await tester.enterText(field('Nama tanaman'), 'Basil dapur');
@@ -151,21 +173,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ganti foto'), findsOneWidget);
 
-    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Tambah tanaman'));
+    await tester.ensureVisible(
+      find.widgetWithText(FilledButton, 'Tambah tanaman'),
+    );
     await tester.tap(find.widgetWithText(FilledButton, 'Tambah tanaman'));
     await tester.pumpAndSettle();
 
     expect(repo.calls.last, 'create');
     expect(repo.plants.single.name, 'Basil dapur');
     expect(repo.plants.single.photoCount, 1);
-    expect(find.widgetWithText(AppBar, 'Basil dapur'), findsOneWidget); // detail page
+    expect(
+      find.widgetWithText(AppBar, 'Basil dapur'),
+      findsOneWidget,
+    ); // detail page
 
     await tester.tap(find.byTooltip('Kembali'));
     await tester.pumpAndSettle();
-    expect(find.text('Basil dapur'), findsOneWidget); // already in the list, no reload needed
+    expect(
+      find.text('Basil dapur'),
+      findsOneWidget,
+    ); // already in the list, no reload needed
   });
 
-  testWidgets('detail: one-tap check-in, then it waits until tomorrow', (tester) async {
+  testWidgets('detail: one-tap check-in, then it waits until tomorrow', (
+    tester,
+  ) async {
     final repo = FakeMyPlantsRepository();
     await pumpTerraPeer(tester, myPlants: repo);
     await openMyPlants(tester);
@@ -181,9 +213,14 @@ void main() {
     expect(find.widgetWithText(ActionChip, 'Tumbuh normal'), findsNothing);
   });
 
-  testWidgets('detail: a refused check-in is undone with a message', (tester) async {
+  testWidgets('detail: a refused check-in is undone with a message', (
+    tester,
+  ) async {
     final repo = FakeMyPlantsRepository()
-      ..failNextWrite = const ApiException(statusCode: 409, message: 'Sudah check-in hari ini.');
+      ..failNextWrite = const ApiException(
+        statusCode: 409,
+        message: 'Sudah check-in hari ini.',
+      );
     await pumpTerraPeer(tester, myPlants: repo);
     await openMyPlants(tester);
     await tester.tap(find.text('Tomat balkon'));
@@ -209,7 +246,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pindah ke Berbunga'));
     await tester.pump();
-    expect(find.text('Tambahkan foto tanaman di tahap barunya.'), findsOneWidget);
+    expect(
+      find.text('Tambahkan foto tanaman di tahap barunya.'),
+      findsOneWidget,
+    );
     expect(repo.calls, isEmpty);
 
     await tester.tap(find.text('Tambah foto'));
@@ -221,7 +261,11 @@ void main() {
 
     expect(repo.calls, ['stage:flowering']);
     expect(repo.plants.single.stage, GrowthStage.flowering);
-    await tester.scrollUntilVisible(find.text('Diari foto (1)'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text('Diari foto (1)'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Diari foto (1)'), findsOneWidget);
   });
 

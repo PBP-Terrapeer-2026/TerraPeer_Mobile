@@ -22,7 +22,10 @@ class MyPlantsProvider extends ChangeNotifier {
   /// Waits this long after the last keystroke before searching.
   final Duration searchDebounce;
 
-  MyPlantsProvider(this._repository, {this.searchDebounce = const Duration(milliseconds: 350)});
+  MyPlantsProvider(
+    this._repository, {
+    this.searchDebounce = const Duration(milliseconds: 350),
+  });
 
   LoadState _state = LoadState.idle;
   String? _error;
@@ -85,8 +88,12 @@ class MyPlantsProvider extends ChangeNotifier {
         _repository.fetchPlants(_query),
         _repository.fetchStats(),
       ]);
-      if (request != _requestId) return; // a newer search (or another user) already answered
-      _plants = (results[0] as List<Plant>).where((p) => !_hidden.contains(p.id)).toList();
+      if (request != _requestId) {
+        return; // a newer search (or another user) already answered
+      }
+      _plants = (results[0] as List<Plant>)
+          .where((p) => !_hidden.contains(p.id))
+          .toList();
       _stats = results[1] as PlantStats;
       _selected.removeWhere((id) => !_plants.any((p) => p.id == id));
       _state = LoadState.ready;
@@ -129,7 +136,9 @@ class MyPlantsProvider extends ChangeNotifier {
       return;
     }
     final index = _plants.indexWhere((p) => p.id == plant.id);
-    _plants = index == -1 ? [plant, ..._plants] : ([..._plants]..[index] = plant);
+    _plants = index == -1
+        ? [plant, ..._plants]
+        : ([..._plants]..[index] = plant);
     _notify();
     unawaited(refreshStats());
   }
@@ -170,16 +179,23 @@ class MyPlantsProvider extends ChangeNotifier {
   // --- optimistic deletes ----------------------------------------------------
 
   /// Removes the plant at once; puts it back and rethrows if the server refuses.
-  Future<void> deletePlant(int id) => _deleteOptimistically({id}, () => _repository.deletePlant(id));
+  Future<void> deletePlant(int id) =>
+      _deleteOptimistically({id}, () => _repository.deletePlant(id));
 
   /// Deletes every selected plant, or none of them.
   Future<void> deleteSelected() {
     final ids = {..._selected};
     if (ids.isEmpty) return Future.value();
-    return _deleteOptimistically(ids, () => _repository.deletePlants(ids.toList()..sort()));
+    return _deleteOptimistically(
+      ids,
+      () => _repository.deletePlants(ids.toList()..sort()),
+    );
   }
 
-  Future<void> _deleteOptimistically(Set<int> ids, Future<void> Function() call) async {
+  Future<void> _deleteOptimistically(
+    Set<int> ids,
+    Future<void> Function() call,
+  ) async {
     final session = _session;
     final removed = <(int, Plant)>[
       for (var i = 0; i < _plants.length; i++)
@@ -194,7 +210,9 @@ class MyPlantsProvider extends ChangeNotifier {
     try {
       await call();
     } on ApiException {
-      if (session != _session) return; // another user is logged in now; nothing of theirs to restore
+      if (session != _session) {
+        return; // another user is logged in now; nothing of theirs to restore
+      }
       // Put back only what this call removed; other deletes keep their own state.
       _hidden.removeAll(ids);
       final restored = [..._plants];
@@ -209,12 +227,18 @@ class MyPlantsProvider extends ChangeNotifier {
     if (session == _session) unawaited(refreshStats());
   }
 
-  static PlantStats _shiftStats(PlantStats stats, List<Plant> plants, int sign) => PlantStats(
-        total: stats.total + sign * plants.length,
-        active: stats.active + sign * plants.where((p) => !p.isFinished).length,
-        finished: stats.finished + sign * plants.where((p) => p.isFinished).length,
-        needsAttention: stats.needsAttention + sign * plants.where((p) => p.needsAttention).length,
-      );
+  static PlantStats _shiftStats(
+    PlantStats stats,
+    List<Plant> plants,
+    int sign,
+  ) => PlantStats(
+    total: stats.total + sign * plants.length,
+    active: stats.active + sign * plants.where((p) => !p.isFinished).length,
+    finished: stats.finished + sign * plants.where((p) => p.isFinished).length,
+    needsAttention:
+        stats.needsAttention +
+        sign * plants.where((p) => p.needsAttention).length,
+  );
 
   void _notify() {
     if (!_disposed) notifyListeners();

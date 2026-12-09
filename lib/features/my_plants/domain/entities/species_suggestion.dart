@@ -4,5 +4,9 @@ class SpeciesSuggestion {
   final String name;
   final String scientificName;
 
-  const SpeciesSuggestion({required this.id, required this.name, required this.scientificName});
+  const SpeciesSuggestion({
+    required this.id,
+    required this.name,
+    required this.scientificName,
+  });
 }

@@ -7,7 +7,11 @@ class StageSegment {
   final DateTime start;
   final int days;
 
-  const StageSegment({required this.stage, required this.start, required this.days});
+  const StageSegment({
+    required this.stage,
+    required this.start,
+    required this.days,
+  });
 }
 
 /// Photos taken during one stage.
@@ -16,7 +20,11 @@ class RecapChapter {
   final int day;
   final List<PlantPhoto> photos;
 
-  const RecapChapter({required this.stage, required this.day, required this.photos});
+  const RecapChapter({
+    required this.stage,
+    required this.day,
+    required this.photos,
+  });
 }
 
 class ConditionCount {

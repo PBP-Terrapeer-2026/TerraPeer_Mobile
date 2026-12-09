@@ -50,17 +50,19 @@ class _MyPlantsPageState extends State<MyPlantsPage> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await provider.deleteSelected();
-      messenger.showSnackBar(SnackBar(content: Text('$count tanaman dihapus.')));
+      messenger.showSnackBar(
+        SnackBar(content: Text('$count tanaman dihapus.')),
+      );
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
   Future<bool> _confirmDelete(Plant plant) => _confirm(
-        context,
-        title: 'Hapus ${plant.name}?',
-        message: 'Foto dan check-in tanaman ini juga ikut terhapus.',
-      );
+    context,
+    title: 'Hapus ${plant.name}?',
+    message: 'Foto dan check-in tanaman ini juga ikut terhapus.',
+  );
 
   Future<void> _delete(MyPlantsProvider provider, Plant plant) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -150,11 +152,17 @@ class _MyPlantsPageState extends State<MyPlantsPage> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  _FilterBar(query: provider.query, onChanged: provider.applyQuery),
+                  _FilterBar(
+                    query: provider.query,
+                    onChanged: provider.applyQuery,
+                  ),
                   if (provider.error != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text(provider.error!, style: const TextStyle(color: AppColors.danger)),
+                      child: Text(
+                        provider.error!,
+                        style: const TextStyle(color: AppColors.danger),
+                      ),
                     ),
                 ],
               ),
@@ -195,7 +203,9 @@ class _MyPlantsPageState extends State<MyPlantsPage> {
                   final plant = plants[index];
                   return Dismissible(
                     key: ValueKey('plant-${plant.id}'),
-                    direction: provider.isSelecting ? DismissDirection.none : DismissDirection.endToStart,
+                    direction: provider.isSelecting
+                        ? DismissDirection.none
+                        : DismissDirection.endToStart,
                     // The provider removes the card itself (optimistically) and
                     // may put it back, so the Dismissible never stays "dismissed".
                     confirmDismiss: (_) async {
@@ -209,7 +219,10 @@ class _MyPlantsPageState extends State<MyPlantsPage> {
                         color: AppColors.danger,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.delete_outline, color: Colors.white),
+                      child: const Icon(
+                        Icons.delete_outline,
+                        color: Colors.white,
+                      ),
                     ),
                     child: PlantCard(
                       plant: plant,
@@ -217,7 +230,8 @@ class _MyPlantsPageState extends State<MyPlantsPage> {
                       selected: provider.selected.contains(plant.id),
                       onTap: provider.isSelecting
                           ? () => provider.toggleSelected(plant.id)
-                          : () => context.push(AppRoutes.myPlantDetail(plant.id)),
+                          : () =>
+                                context.push(AppRoutes.myPlantDetail(plant.id)),
                       onLongPress: () => provider.toggleSelected(plant.id),
                     ),
                   );
@@ -230,14 +244,21 @@ class _MyPlantsPageState extends State<MyPlantsPage> {
   }
 }
 
-Future<bool> _confirm(BuildContext context, {required String title, required String message}) async {
+Future<bool> _confirm(
+  BuildContext context, {
+  required String title,
+  required String message,
+}) async {
   final result = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(title),
       content: Text(message),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Batal'),
+        ),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
           onPressed: () => Navigator.pop(context, true),
@@ -262,7 +283,11 @@ class _StatsRow extends StatelessWidget {
         const SizedBox(width: 8),
         _StatTile(label: 'Aktif', value: stats.active, icon: Icons.trending_up),
         const SizedBox(width: 8),
-        _StatTile(label: 'Selesai', value: stats.finished, icon: Icons.flag_outlined),
+        _StatTile(
+          label: 'Selesai',
+          value: stats.finished,
+          icon: Icons.flag_outlined,
+        ),
         const SizedBox(width: 8),
         _StatTile(
           label: 'Perlu dicek',
@@ -281,7 +306,12 @@ class _StatTile extends StatelessWidget {
   final IconData icon;
   final bool highlight;
 
-  const _StatTile({required this.label, required this.value, required this.icon, this.highlight = false});
+  const _StatTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+    this.highlight = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -294,7 +324,9 @@ class _StatTile extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
           decoration: BoxDecoration(
-            color: highlight ? AppColors.sun.withValues(alpha: 0.2) : AppColors.surface,
+            color: highlight
+                ? AppColors.sun.withValues(alpha: 0.2)
+                : AppColors.surface,
             border: Border.all(color: AppColors.line),
             borderRadius: BorderRadius.circular(12),
           ),
@@ -302,7 +334,13 @@ class _StatTile extends StatelessWidget {
             children: [
               Icon(icon, size: 18, color: color),
               const SizedBox(height: 2),
-              Text('$value', style: textTheme.titleLarge?.copyWith(color: color, fontWeight: FontWeight.w700)),
+              Text(
+                '$value',
+                style: textTheme.titleLarge?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               Text(
                 label,
                 maxLines: 1,
@@ -348,7 +386,11 @@ class _FilterBar extends StatelessWidget {
               avatar: const Icon(Icons.warning_amber_rounded, size: 16),
               label: const Text('Perlu dicek'),
               selected: query.health == HealthFilter.attention,
-              onSelected: (on) => onChanged(query.copyWith(health: on ? HealthFilter.attention : HealthFilter.all)),
+              onSelected: (on) => onChanged(
+                query.copyWith(
+                  health: on ? HealthFilter.attention : HealthFilter.all,
+                ),
+              ),
             ),
           ),
           // Index -1 means "all stages" (a null value would count as cancelling the menu).
@@ -356,15 +398,21 @@ class _FilterBar extends StatelessWidget {
             tooltip: 'Filter tahap',
             initialValue: query.stage?.index ?? -1,
             onSelected: (i) => onChanged(
-                i < 0 ? query.copyWith(clearStage: true) : query.copyWith(stage: GrowthStage.values[i])),
+              i < 0
+                  ? query.copyWith(clearStage: true)
+                  : query.copyWith(stage: GrowthStage.values[i]),
+            ),
             itemBuilder: (context) => [
               const PopupMenuItem(value: -1, child: Text('Semua tahap')),
-              for (final stage in GrowthStage.values) PopupMenuItem(value: stage.index, child: Text(stage.label)),
+              for (final stage in GrowthStage.values)
+                PopupMenuItem(value: stage.index, child: Text(stage.label)),
             ],
             child: Chip(
               avatar: const Icon(Icons.timeline, size: 16),
               label: Text(query.stage?.label ?? 'Tahap'),
-              backgroundColor: query.stage == null ? null : AppColors.moss.withValues(alpha: 0.25),
+              backgroundColor: query.stage == null
+                  ? null
+                  : AppColors.moss.withValues(alpha: 0.25),
             ),
           ),
           const SizedBox(width: 6),
@@ -373,9 +421,13 @@ class _FilterBar extends StatelessWidget {
             initialValue: query.sort,
             onSelected: (sort) => onChanged(query.copyWith(sort: sort)),
             itemBuilder: (context) => [
-              for (final sort in PlantSort.values) PopupMenuItem(value: sort, child: Text(sort.label)),
+              for (final sort in PlantSort.values)
+                PopupMenuItem(value: sort, child: Text(sort.label)),
             ],
-            child: Chip(avatar: const Icon(Icons.sort, size: 16), label: Text(query.sort.label)),
+            child: Chip(
+              avatar: const Icon(Icons.sort, size: 16),
+              label: Text(query.sort.label),
+            ),
           ),
         ],
       ),
@@ -417,13 +469,16 @@ class _SelectionBar extends StatelessWidget {
               Expanded(
                 child: Text(
                   '$count dipilih',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.onPrimary),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(color: AppColors.onPrimary),
                 ),
               ),
               if (count < total)
                 TextButton(
                   onPressed: onSelectAll,
-                  style: TextButton.styleFrom(foregroundColor: AppColors.onPrimary),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.onPrimary,
+                  ),
                   child: const Text('Pilih semua'),
                 ),
               IconButton(

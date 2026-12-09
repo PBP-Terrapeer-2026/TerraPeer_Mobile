@@ -32,7 +32,10 @@ void main() {
   test('multipart sends fields, the file and the token', () async {
     final api = client((request) async {
       final body = utf8.decode(request.bodyBytes, allowMalformed: true);
-      expect(request.headers['content-type'], startsWith('multipart/form-data'));
+      expect(
+        request.headers['content-type'],
+        startsWith('multipart/form-data'),
+      );
       expect(body, contains('name="caption"'));
       expect(body, contains('Daun baru'));
       expect(body, contains('filename="daun.jpg"'));
@@ -43,7 +46,13 @@ void main() {
       'POST',
       '/my-plants/1/photos/',
       fields: {'caption': 'Daun baru'},
-      files: [UploadFile(field: 'photo', filename: 'daun.jpg', bytes: Uint8List.fromList([1, 2, 3]))],
+      files: [
+        UploadFile(
+          field: 'photo',
+          filename: 'daun.jpg',
+          bytes: Uint8List.fromList([1, 2, 3]),
+        ),
+      ],
     );
 
     expect(json, {'id': 5});
@@ -52,18 +61,28 @@ void main() {
   });
 
   test('multipart errors keep the field messages', () async {
-    final api = client((_) async => http.Response('{"photo": ["Upload a valid image."]}', 400));
+    final api = client(
+      (_) async => http.Response('{"photo": ["Upload a valid image."]}', 400),
+    );
 
     await expectLater(
       api.multipart('POST', '/my-plants/1/photos/'),
-      throwsA(isA<ApiException>().having((e) => e.errorFor('photo'), 'photo error', 'Upload a valid image.')),
+      throwsA(
+        isA<ApiException>().having(
+          (e) => e.errorFor('photo'),
+          'photo error',
+          'Upload a valid image.',
+        ),
+      ),
     );
   });
 
   test('getBytes only ever calls the configured server', () async {
     final api = client((_) async => http.Response.bytes([9, 8, 7], 200));
 
-    final bytes = await api.getBytes('http://evil.example/api/v1/my-plants/1/photos/2/image/');
+    final bytes = await api.getBytes(
+      'http://evil.example/api/v1/my-plants/1/photos/2/image/',
+    );
 
     expect(bytes, [9, 8, 7]);
     final url = sent.single.url;
@@ -74,11 +93,18 @@ void main() {
 
   test('a 401 on any request reports the expired login', () async {
     var expired = 0;
-    final api = client((_) async => http.Response('{"detail": "Invalid token."}', 401))
-      ..onUnauthorized = () => expired++;
+    final api = client(
+      (_) async => http.Response('{"detail": "Invalid token."}', 401),
+    )..onUnauthorized = () => expired++;
 
-    await expectLater(api.getBytes('/api/v1/my-plants/1/photos/2/image/'), throwsA(isA<ApiException>()));
-    await expectLater(api.multipart('POST', '/my-plants/'), throwsA(isA<ApiException>()));
+    await expectLater(
+      api.getBytes('/api/v1/my-plants/1/photos/2/image/'),
+      throwsA(isA<ApiException>()),
+    );
+    await expectLater(
+      api.multipart('POST', '/my-plants/'),
+      throwsA(isA<ApiException>()),
+    );
     expect(expired, 2);
   });
 

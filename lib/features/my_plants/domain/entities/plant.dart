@@ -14,8 +14,10 @@ enum GrowthStage {
 
   const GrowthStage(this.value, this.label);
 
-  static GrowthStage fromValue(String? value) =>
-      values.firstWhere((s) => s.value == value, orElse: () => GrowthStage.growing);
+  static GrowthStage fromValue(String? value) => values.firstWhere(
+    (s) => s.value == value,
+    orElse: () => GrowthStage.growing,
+  );
 }
 
 /// Daily check-in options. Values match `PlantCheckIn.Condition`.
@@ -93,7 +95,9 @@ class Plant {
       notes: notes,
       perenualSpeciesId: perenualSpeciesId,
       coverPhotoUrl: coverPhotoUrl ?? this.coverPhotoUrl,
-      latestCondition: clearLatestCondition ? null : (latestCondition ?? this.latestCondition),
+      latestCondition: clearLatestCondition
+          ? null
+          : (latestCondition ?? this.latestCondition),
       photoCount: photoCount ?? this.photoCount,
       checkInCount: checkInCount ?? this.checkInCount,
     );
@@ -114,8 +118,18 @@ class Plant {
       other.checkInCount == checkInCount;
 
   @override
-  int get hashCode => Object.hash(id, name, speciesName, plantedOn, stage, notes, coverPhotoUrl,
-      latestCondition, photoCount, checkInCount);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    speciesName,
+    plantedOn,
+    stage,
+    notes,
+    coverPhotoUrl,
+    latestCondition,
+    photoCount,
+    checkInCount,
+  );
 }
 
 /// Values sent when adding or editing a plant. The stage is not here: it

@@ -22,7 +22,12 @@ abstract class MyPlantsRepository {
   Future<void> deletePlants(List<int> ids);
 
   /// Moving to another stage needs a [photo] of the plant now.
-  Future<Plant> changeStage(int id, GrowthStage stage, {required PhotoUpload photo, String caption});
+  Future<Plant> changeStage(
+    int id,
+    GrowthStage stage, {
+    required PhotoUpload photo,
+    String caption,
+  });
 
   Future<List<PlantPhoto>> fetchPhotos(int plantId);
   Future<PlantPhoto> addPhoto(int plantId, PhotoUpload photo, {String caption});
@@ -31,7 +36,11 @@ abstract class MyPlantsRepository {
   Future<List<CheckIn>> fetchCheckIns(int plantId);
 
   /// Throws `ApiException` with status 409 when today's check-in exists.
-  Future<CheckIn> addCheckIn(int plantId, PlantCondition condition, {String note});
+  Future<CheckIn> addCheckIn(
+    int plantId,
+    PlantCondition condition, {
+    String note,
+  });
   Future<void> deleteCheckIn(int plantId, int checkInId);
 
   Future<PlantRecap> fetchRecap(int plantId);

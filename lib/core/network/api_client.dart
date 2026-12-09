@@ -15,7 +15,11 @@ class UploadFile {
   final String filename;
   final Uint8List bytes;
 
-  const UploadFile({required this.field, required this.filename, required this.bytes});
+  const UploadFile({
+    required this.field,
+    required this.filename,
+    required this.bytes,
+  });
 }
 
 /// Single HTTP client for every module's Django REST Framework endpoint.
@@ -78,7 +82,13 @@ class ApiClient {
       ..headers['Accept'] = 'application/json'
       ..fields.addAll(fields);
     for (final file in files) {
-      request.files.add(http.MultipartFile.fromBytes(file.field, file.bytes, filename: file.filename));
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          file.field,
+          file.bytes,
+          filename: file.filename,
+        ),
+      );
     }
     await _authorize(request, authenticated: true);
     return _decode(await _execute(request), authenticated: true);
@@ -95,7 +105,9 @@ class ApiClient {
     final request = http.Request('GET', Uri.parse('${Env.baseUrl}$path'));
     await _authorize(request, authenticated: true);
     final response = await _execute(request);
-    if (response.statusCode >= 200 && response.statusCode < 300) return response.bodyBytes;
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return response.bodyBytes;
+    }
     _fail(response, authenticated: true);
   }
 
@@ -119,10 +131,17 @@ class ApiClient {
       request.body = jsonEncode(body);
     }
     await _authorize(request, authenticated: authenticated, token: token);
-    return _decode(await _execute(request), authenticated: authenticated && token == null);
+    return _decode(
+      await _execute(request),
+      authenticated: authenticated && token == null,
+    );
   }
 
-  Future<void> _authorize(http.BaseRequest request, {required bool authenticated, String? token}) async {
+  Future<void> _authorize(
+    http.BaseRequest request, {
+    required bool authenticated,
+    String? token,
+  }) async {
     if (!authenticated) return;
     final value = token ?? await _tokenStorage.readToken();
     if (value != null) request.headers['Authorization'] = 'Token $value';
@@ -148,7 +167,10 @@ class ApiClient {
   }
 
   Never _fail(http.Response response, {required bool authenticated}) {
-    final error = ApiException.fromResponse(response.statusCode, utf8.decode(response.bodyBytes, allowMalformed: true));
+    final error = ApiException.fromResponse(
+      response.statusCode,
+      utf8.decode(response.bodyBytes, allowMalformed: true),
+    );
     if (authenticated && error.isUnauthorized) onUnauthorized?.call();
     throw error;
   }

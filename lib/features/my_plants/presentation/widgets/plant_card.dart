@@ -40,12 +40,17 @@ class PlantCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Icon(
-                    selected ? Icons.check_circle : Icons.radio_button_unchecked,
+                    selected
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked,
                     color: selected ? AppColors.primary : AppColors.muted,
                     semanticLabel: selected ? 'Dipilih' : 'Tidak dipilih',
                   ),
                 ),
-              Hero(tag: 'plant-${plant.id}', child: PlantThumbnail(plant: plant)),
+              Hero(
+                tag: 'plant-${plant.id}',
+                child: PlantThumbnail(plant: plant),
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -55,13 +60,18 @@ class PlantCard extends StatelessWidget {
                       plant.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     Text(
                       plant.speciesName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(color: AppColors.muted, fontStyle: FontStyle.italic),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: AppColors.muted,
+                        fontStyle: FontStyle.italic,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Wrap(
@@ -70,17 +80,21 @@ class PlantCard extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         StageBadge(stage: plant.stage),
-                        if (condition != null && condition.needsAttention) AttentionBadge(condition: condition),
+                        if (condition != null && condition.needsAttention)
+                          AttentionBadge(condition: condition),
                         Text(
                           '${dayLabel(plant.daysGrowing)} · ${plant.photoCount} foto',
-                          style: textTheme.labelSmall?.copyWith(color: AppColors.muted),
+                          style: textTheme.labelSmall?.copyWith(
+                            color: AppColors.muted,
+                          ),
                         ),
                       ],
                     ),
                   ],
                 ),
               ),
-              if (!selecting) const Icon(Icons.chevron_right, color: AppColors.muted),
+              if (!selecting)
+                const Icon(Icons.chevron_right, color: AppColors.muted),
             ],
           ),
         ),

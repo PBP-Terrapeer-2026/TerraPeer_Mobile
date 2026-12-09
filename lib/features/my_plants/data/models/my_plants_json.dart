@@ -23,14 +23,18 @@ class MyPlantsJson {
 
   static DateTime date(dynamic value) {
     final parsed = value is String ? DateTime.tryParse(value) : null;
-    if (parsed == null) throw const ApiException(message: 'Tanggal dari server tidak valid.');
+    if (parsed == null) {
+      throw const ApiException(message: 'Tanggal dari server tidak valid.');
+    }
     return parsed;
   }
 
-  static int integer(dynamic value, [int fallback = 0]) => value is int ? value : fallback;
+  static int integer(dynamic value, [int fallback = 0]) =>
+      value is int ? value : fallback;
 
   /// Text field; missing means [fallback], any other type is a bad response.
-  static String text(dynamic value, [String fallback = '']) => optText(value) ?? fallback;
+  static String text(dynamic value, [String fallback = '']) =>
+      optText(value) ?? fallback;
 
   static String? optText(dynamic value) {
     if (value == null || value is String) return value as String?;
@@ -65,18 +69,19 @@ class MyPlantsJson {
   }
 
   static Map<String, String> draftFields(PlantDraft draft) => {
-        'name': draft.name.trim(),
-        'species_name': draft.speciesName.trim(),
-        'planted_on': formatDate(draft.plantedOn),
-        'notes': draft.notes.trim(),
-        if (draft.perenualSpeciesId != null) 'perenual_species_id': '${draft.perenualSpeciesId}',
-      };
+    'name': draft.name.trim(),
+    'species_name': draft.speciesName.trim(),
+    'planted_on': formatDate(draft.plantedOn),
+    'notes': draft.notes.trim(),
+    if (draft.perenualSpeciesId != null)
+      'perenual_species_id': '${draft.perenualSpeciesId}',
+  };
 
   /// JSON body for PUT; a missing catalogue id is sent as null to clear it.
   static Map<String, dynamic> draftJson(PlantDraft draft) => {
-        ...draftFields(draft),
-        'perenual_species_id': draft.perenualSpeciesId,
-      };
+    ...draftFields(draft),
+    'perenual_species_id': draft.perenualSpeciesId,
+  };
 
   static PlantPhoto photo(dynamic json) {
     final j = object(json);
@@ -94,7 +99,9 @@ class MyPlantsJson {
   static CheckIn checkIn(dynamic json) {
     final j = object(json);
     final condition = PlantCondition.fromValue(optText(j['condition']));
-    if (condition == null) throw const ApiException(message: 'Kondisi dari server tidak dikenal.');
+    if (condition == null) {
+      throw const ApiException(message: 'Kondisi dari server tidak dikenal.');
+    }
     final createdAt = date(j['created_at']);
     return CheckIn(
       id: integer(j['id']),
@@ -125,10 +132,10 @@ class MyPlantsJson {
   }
 
   static StageSegment _segment(Map<String, dynamic> j) => StageSegment(
-        stage: GrowthStage.fromValue(optText(j['stage'])),
-        start: j['start'] == null ? DateTime(1970) : date(j['start']),
-        days: integer(j['days']),
-      );
+    stage: GrowthStage.fromValue(optText(j['stage'])),
+    start: j['start'] == null ? DateTime(1970) : date(j['start']),
+    days: integer(j['days']),
+  );
 
   static PlantRecap recap(dynamic json) {
     final j = object(json);
@@ -156,7 +163,8 @@ class MyPlantsJson {
       healthyPercent: healthy is num ? healthy.round() : null,
       conditions: [
         for (final c in list(j['conditions'] ?? const []))
-          if (PlantCondition.fromValue(optText(c['value'])) case final condition?)
+          if (PlantCondition.fromValue(optText(c['value']))
+              case final condition?)
             ConditionCount(condition: condition, count: integer(c['count'])),
       ],
     );
