@@ -46,7 +46,11 @@ class CareWeekCalendarStrip extends StatelessWidget {
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints.tightFor(width: 28, height: 48),
           onPressed: onPreviousWeek,
-          icon: const Icon(Icons.chevron_left, size: 20, color: AppColors.muted),
+          icon: const Icon(
+            Icons.chevron_left,
+            size: 20,
+            color: AppColors.muted,
+          ),
         ),
         Expanded(
           child: AnimatedSwitcher(
@@ -75,7 +79,8 @@ class CareWeekCalendarStrip extends StatelessWidget {
                       weekdayLabel: shortDays[days[i].weekday - 1],
                       day: days[i],
                       isToday: isSameCareDay(days[i], today),
-                      isSelected: selectedDate != null &&
+                      isSelected:
+                          selectedDate != null &&
                           isSameCareDay(days[i], selectedDate!),
                       hasPending: pendingCountForDate(days[i]) > 0,
                       onTap: () => onSelectDate(days[i]),
@@ -92,8 +97,11 @@ class CareWeekCalendarStrip extends StatelessWidget {
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints.tightFor(width: 28, height: 48),
           onPressed: onNextWeek,
-          icon:
-              const Icon(Icons.chevron_right, size: 20, color: AppColors.muted),
+          icon: const Icon(
+            Icons.chevron_right,
+            size: 20,
+            color: AppColors.muted,
+          ),
         ),
       ],
     );
@@ -161,8 +169,8 @@ class _DayPillState extends State<_DayPill> {
               border: widget.isToday && !widget.isSelected
                   ? Border.all(color: colors.primary, width: 1.4)
                   : (_hovered && !widget.isSelected
-                      ? Border.all(color: AppColors.lineStrong)
-                      : null),
+                        ? Border.all(color: AppColors.lineStrong)
+                        : null),
               boxShadow: (widget.isSelected || _hovered)
                   ? [
                       BoxShadow(
@@ -207,8 +215,8 @@ class _DayPillState extends State<_DayPill> {
                       shape: BoxShape.circle,
                       color: widget.hasPending
                           ? (widget.isSelected
-                              ? colors.onPrimary
-                              : colors.primary)
+                                ? colors.onPrimary
+                                : colors.primary)
                           : Colors.transparent,
                     ),
                   ),

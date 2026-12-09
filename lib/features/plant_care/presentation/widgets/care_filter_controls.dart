@@ -80,8 +80,8 @@ class _SegmentItemState extends State<_SegmentItem> {
     final Color bg = widget.selected
         ? AppColors.surface
         : (_hovered
-            ? AppColors.surface.withValues(alpha: 0.45)
-            : Colors.transparent);
+              ? AppColors.surface.withValues(alpha: 0.45)
+              : Colors.transparent);
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
@@ -113,10 +113,9 @@ class _SegmentItemState extends State<_SegmentItem> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: widget.selected ? AppColors.ink : AppColors.muted,
-                  fontWeight:
-                      widget.selected ? FontWeight.w600 : FontWeight.w500,
-                ),
+              color: widget.selected ? AppColors.ink : AppColors.muted,
+              fontWeight: widget.selected ? FontWeight.w600 : FontWeight.w500,
+            ),
           ),
         ),
       ),

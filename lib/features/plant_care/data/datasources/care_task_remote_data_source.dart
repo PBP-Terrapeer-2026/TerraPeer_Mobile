@@ -14,23 +14,17 @@ class CareTaskRemoteDataSource {
 
   Future<List<CareTaskModel>> listTasks() async {
     final decoded = await _api.get('/care-tasks/');
-    return _extractList(decoded)
-        .map(CareTaskModel.fromJson)
-        .toList();
+    return _extractList(decoded).map(CareTaskModel.fromJson).toList();
   }
 
   Future<List<CarePlantModel>> listPlants() async {
     final decoded = await _api.get('/my-plants/');
-    return _extractList(decoded)
-        .map(CarePlantModel.fromJson)
-        .toList();
+    return _extractList(decoded).map(CarePlantModel.fromJson).toList();
   }
 
   Future<List<CareSpaceModel>> listSpaces() async {
     final decoded = await _api.get('/spaces/');
-    return _extractList(decoded)
-        .map(CareSpaceModel.fromJson)
-        .toList();
+    return _extractList(decoded).map(CareSpaceModel.fromJson).toList();
   }
 
   Future<CareTaskModel> createTask(CareTaskDraft draft) async {
@@ -81,10 +75,7 @@ class CareTaskRemoteDataSource {
   }) async {
     final json = await _api.post(
       '/care-tasks/space/',
-      body: {
-        'plant': plantId,
-        'growing_space': growingSpaceId,
-      },
+      body: {'plant': plantId, 'growing_space': growingSpaceId},
     );
     final map = _expectMap(json);
     final rawSpace = map['space'];

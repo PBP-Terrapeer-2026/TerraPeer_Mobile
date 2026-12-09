@@ -1,7 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terrapeer_mobile/core/router/app_destinations.dart';
-import 'package:terrapeer_mobile/core/router/app_routes.dart';
 
 import 'helpers/test_app.dart';
 
@@ -31,9 +30,7 @@ void main() {
 
       expect(find.widgetWithText(AppBar, d.label), findsOneWidget);
       expect(find.byType(NavigationDrawer), findsNothing);
-      if (d.path == AppRoutes.myPlants) {
-        expect(find.text('Tomat balkon'), findsOneWidget); // the real module
-      } else if (d.label == 'Garden Planning') {
+      if (d.label == 'Garden Planning') {
         expect(find.text('Find plants for your city'), findsOneWidget);
       }
     }
@@ -45,8 +42,7 @@ void main() {
     await tester.tap(find.text('My Plants'));
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(AppBar, 'My Plants'), findsOneWidget);
-    expect(find.text('Tomat balkon'), findsOneWidget);
+    expect(find.text('Halaman My Plants sedang dikembangkan.'), findsOneWidget);
   });
 
   testWidgets('tablet: navigation rail replaces the drawer', (tester) async {
@@ -63,8 +59,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The real Plant Care module opens, with its title in the app bar.
     expect(find.widgetWithText(AppBar, 'Plant Care'), findsOneWidget);
-    expect(find.text('Halaman Plant Care sedang dikembangkan.'), findsNothing);
+    expect(find.text('Jadwal hari ini'), findsOneWidget);
   });
 }

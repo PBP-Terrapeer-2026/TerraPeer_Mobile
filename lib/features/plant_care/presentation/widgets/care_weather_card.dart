@@ -94,10 +94,7 @@ class CareWeatherCard extends StatelessWidget {
                 style: textTheme.bodySmall?.copyWith(color: colors.error),
               ),
             ),
-            TextButton(
-              onPressed: onRetry,
-              child: const Text('Coba lagi'),
-            ),
+            TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
           ],
         ),
       );
@@ -116,11 +113,7 @@ class CareWeatherCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(
-                Icons.location_on_outlined,
-                size: 20,
-                color: colors.primary,
-              ),
+              Icon(Icons.location_on_outlined, size: 20, color: colors.primary),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -155,18 +148,18 @@ class CareWeatherCard extends StatelessWidget {
     final String summaryText = day == null
         ? '${space.name} (${space.locationLabel}) · Ketuk untuk detail.'
         : (rainy
-            ? 'Peluang hujan ${day.rain}% · Penyiraman luar mungkin belum perlu.'
-            : '${day.label} · ${day.low ?? '-'}°–${day.high ?? '-'}°C · ${space.name} · Hujan ${day.rain ?? 0}%');
+              ? 'Peluang hujan ${day.rain}% · Penyiraman luar mungkin belum perlu.'
+              : '${day.label} · ${day.low ?? '-'}°–${day.high ?? '-'}°C · ${space.name} · Hujan ${day.rain ?? 0}%');
     // Pill sorotan kondisi cuaca di dalam banner agar fitur penyesuaian jadwal langsung terlihat pengguna.
     final String? highlightText = rainy
         ? (snoozeCount > 0
-            ? 'Saran cuaca · $snoozeCount tugas disarankan ditunda'
-            : 'Saran: Penyiraman luar mungkin belum perlu')
+              ? 'Saran cuaca · $snoozeCount tugas disarankan ditunda'
+              : 'Saran: Penyiraman luar mungkin belum perlu')
         : (hot
-            ? (heatCount > 0
-                ? 'Saran panas · $heatCount tugas sebaiknya pagi/sore'
-                : 'Saran: Suhu terik ${day!.high}°C, siram pagi/sore')
-            : null);
+              ? (heatCount > 0
+                    ? 'Saran panas · $heatCount tugas sebaiknya pagi/sore'
+                    : 'Saran: Suhu terik ${day!.high}°C, siram pagi/sore')
+              : null);
 
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 240),
@@ -252,11 +245,7 @@ class CareWeatherCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            const Icon(
-              Icons.chevron_right,
-              size: 18,
-              color: Color(0xFF415B52),
-            ),
+            const Icon(Icons.chevron_right, size: 18, color: Color(0xFF415B52)),
           ],
         ),
       ),
@@ -307,8 +296,9 @@ class CareWeatherCard extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             '${currentSpace.name} (${currentSpace.locationLabel})',
-                            style: textTheme.bodySmall
-                                ?.copyWith(color: AppColors.muted),
+                            style: textTheme.bodySmall?.copyWith(
+                              color: AppColors.muted,
+                            ),
                           ),
                         ],
                       ),
@@ -318,7 +308,10 @@ class CareWeatherCard extends StatelessWidget {
                         Navigator.of(sheetContext).pop();
                         _openSpacePicker(context, currentSpace.id);
                       },
-                      icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
+                      icon: const Icon(
+                        Icons.edit_location_alt_outlined,
+                        size: 18,
+                      ),
                       label: const Text('Ubah lokasi'),
                     ),
                   ],
@@ -327,8 +320,9 @@ class CareWeatherCard extends StatelessWidget {
                 if (weather!.days.isEmpty)
                   Text(
                     'Data prakiraan belum tersedia.',
-                    style:
-                        textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: AppColors.muted,
+                    ),
                   )
                 else
                   SingleChildScrollView(
@@ -350,7 +344,10 @@ class CareWeatherCard extends StatelessWidget {
     );
   }
 
-  Future<void> _openSpacePicker(BuildContext context, int? currentSpaceId) async {
+  Future<void> _openSpacePicker(
+    BuildContext context,
+    int? currentSpaceId,
+  ) async {
     final chosen = await showModalBottomSheet<int?>(
       context: context,
       isScrollControlled: true,
@@ -583,8 +580,9 @@ class _ForecastDayChip extends StatelessWidget {
               Expanded(
                 child: Text(
                   formatCareShortDate(day.date),
-                  style: textTheme.labelMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                  style: textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],

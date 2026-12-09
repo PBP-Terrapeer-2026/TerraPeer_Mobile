@@ -37,8 +37,8 @@ class PlantCareProvider extends ChangeNotifier {
     this._repository, {
     int? initialPlantId,
     DateTime Function()? now,
-  })  : _selectedPlantId = initialPlantId,
-        _now = now ?? _defaultNow;
+  }) : _selectedPlantId = initialPlantId,
+       _now = now ?? _defaultNow;
 
   bool _disposed = false;
   List<CareTask> _tasks = const [];
@@ -247,7 +247,8 @@ class PlantCareProvider extends ChangeNotifier {
       if (_selectedPlantId != null && task.plantId != _selectedPlantId) {
         return false;
       }
-      if (_selectedDate != null && !isSameCareDay(task.dueDate, _selectedDate!)) {
+      if (_selectedDate != null &&
+          !isSameCareDay(task.dueDate, _selectedDate!)) {
         return false;
       }
       switch (_timeFilter) {
@@ -271,7 +272,9 @@ class PlantCareProvider extends ChangeNotifier {
     }).toList();
 
     list.sort((a, b) {
-      final statusCmp = (a.isCompleted ? 1 : 0).compareTo(b.isCompleted ? 1 : 0);
+      final statusCmp = (a.isCompleted ? 1 : 0).compareTo(
+        b.isCompleted ? 1 : 0,
+      );
       if (statusCmp != 0) return statusCmp;
       final dateCmp = a.dueDate.compareTo(b.dueDate);
       if (dateCmp != 0) return dateCmp;
@@ -312,9 +315,7 @@ class PlantCareProvider extends ChangeNotifier {
     final now = _now();
     final today = DateTime(now.year, now.month, now.day);
     return filteredTasks
-        .where(
-          (t) => t.isPending && !t.isOverdue && t.dueDate.isAfter(today),
-        )
+        .where((t) => t.isPending && !t.isOverdue && t.dueDate.isAfter(today))
         .toList();
   }
 
@@ -511,10 +512,7 @@ class PlantCareProvider extends ChangeNotifier {
   Future<CareTask> createTask(CareTaskDraft draft) async {
     final created = await _repository.createTask(draft);
     if (!_disposed) {
-      _tasks = [
-        ..._tasks.where((t) => t.id != created.id),
-        created,
-      ];
+      _tasks = [..._tasks.where((t) => t.id != created.id), created];
       _tasksVersion++;
       _invalidateFilterCache();
       _notify();
@@ -674,8 +672,7 @@ class PlantCareProvider extends ChangeNotifier {
         }
       }
       if (!synced && !_disposed) {
-        _syncWarningMessage =
-            'Perubahan tersimpan, tetapi sinkronisasi jadwal gagal. Ketuk Muat ulang.';
+        _syncWarningMessage = 'Perubahan tersimpan, tetapi sinkronisasi jadwal gagal. Ketuk Muat ulang.';
         _notify();
       }
     } while (_needsAnotherSync && !_disposed);

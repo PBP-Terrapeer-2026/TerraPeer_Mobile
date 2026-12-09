@@ -237,8 +237,9 @@ class _CareTaskDetailSheetState extends State<CareTaskDetailSheet> {
                     ),
                 ] else
                   OutlinedButton.icon(
-                    onPressed:
-                        _submitting ? null : () => _runAction(widget.onUndo),
+                    onPressed: _submitting
+                        ? null
+                        : () => _runAction(widget.onUndo),
                     icon: const Icon(Icons.undo),
                     label: const Text('Batalkan selesai'),
                   ),
@@ -284,8 +285,7 @@ class _DetailRow extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style:
-                      textTheme.labelSmall?.copyWith(color: AppColors.muted),
+                  style: textTheme.labelSmall?.copyWith(color: AppColors.muted),
                 ),
                 Text(value, style: textTheme.bodyMedium),
               ],
