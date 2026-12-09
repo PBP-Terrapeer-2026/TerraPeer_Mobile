@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terrapeer_mobile/features/plant_care/data/models/care_task_model.dart';
 import 'package:terrapeer_mobile/features/plant_care/data/models/care_weather_model.dart';
@@ -226,5 +228,332 @@ void main() {
       final restored = await provider.restoreTaskDueDate(snoozed, today);
       expect(restored.dueDate, today);
     });
+
+    test('CareTask.isOverdue updates on local-day rollover even when cached overdue is false', () {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final yesterday = DateTime(today.year, today.month, today.day - 1);
+
+      final rolledOverPending = CareTask(
+        id: 1,
+        plantId: 1,
+        plantName: 'Basil',
+        plantSpecies: 'Ocimum',
+        plantStatus: 'active',
+        title: 'Siram pagi',
+        actionType: CareActionTypes.watering,
+        dueDate: yesterday,
+        repeatEvery: null,
+        repeatLabel: 'Does not repeat',
+        instructions: '',
+        status: 'Pending',
+        completedAt: null,
+        overdue: false,
+      );
+      final completedYesterday = CareTask(
+        id: 2,
+        plantId: 1,
+        plantName: 'Basil',
+        plantSpecies: 'Ocimum',
+        plantStatus: 'active',
+        title: 'Pupuk kemarin',
+        actionType: CareActionTypes.fertilizing,
+        dueDate: yesterday,
+        repeatEvery: null,
+        repeatLabel: 'Does not repeat',
+        instructions: '',
+        status: 'Completed',
+        completedAt: today,
+        overdue: false,
+      );
+
+      expect(rolledOverPending.isOverdue, isTrue);
+      expect(completedYesterday.isOverdue, isFalse);
+    });
+
+    test('filter cache recomputes when local day advances and weatherSnoozeTaskCount excludes heat-only advice', () async {
+      final now = DateTime.now();
+      final day1 = DateTime(now.year, now.month, now.day);
+      final day2 = DateTime(day1.year, day1.month, day1.day + 1);
+      DateTime clock = day1;
+
+      const tomato = CarePlant(
+        id: 1,
+        name: 'Cherry Tomato',
+        speciesName: 'Solanum',
+        status: 'active',
+      );
+      const balcony = CareSpace(
+        id: 10,
+        name: 'Balkon',
+        city: 'Depok',
+        region: 'West Java',
+        country: 'Indonesia',
+        timezone: 'Asia/Jakarta',
+      );
+      final waterDay1 = CareTask(
+        id: 1,
+        plantId: 1,
+        plantName: 'Cherry Tomato',
+        plantSpecies: 'Solanum',
+        plantStatus: 'active',
+        title: 'Siram',
+        actionType: CareActionTypes.watering,
+        dueDate: day1,
+        repeatEvery: null,
+        repeatLabel: 'Does not repeat',
+        instructions: '',
+        status: 'Pending',
+        completedAt: null,
+        overdue: false,
+      );
+      final repotDay2 = CareTask(
+        id: 2,
+        plantId: 1,
+        plantName: 'Cherry Tomato',
+        plantSpecies: 'Solanum',
+        plantStatus: 'active',
+        title: 'Ganti pot',
+        actionType: CareActionTypes.repotting,
+        dueDate: day2,
+        repeatEvery: null,
+        repeatLabel: 'Does not repeat',
+        instructions: '',
+        status: 'Pending',
+        completedAt: null,
+        overdue: false,
+      );
+
+      final repo = FakeCareTaskRepository(
+        plants: [tomato],
+        spaces: [balcony],
+        tasks: [waterDay1, repotDay2],
+        weatherResponse: CareWeather(
+          plantId: 1,
+          plantName: 'Cherry Tomato',
+          space: balcony,
+          state: 'ready',
+          demo: false,
+          days: [
+            CareWeatherDay(
+              date: day2,
+              low: 25,
+              high: 35,
+              rain: 80,
+              mm: 12.0,
+              label: 'Stormy & hot',
+              style: 'rainy',
+              icon: 'rain',
+            ),
+          ],
+        ),
+      );
+
+      final provider = PlantCareProvider(repo, now: () => clock);
+      await provider.loadAll();
+
+      expect(provider.weatherAffectedTaskCount, 1);
+      expect(provider.weatherSnoozeTaskCount, 0);
+      expect(provider.weatherHeatTaskCount, 1);
+
+      provider.setTimeFilter(CareTimeFilter.today);
+      expect(provider.filteredTasks.map((t) => t.id), [1]);
+
+      // Advance clock across midnight -> cached Today filter must recompute to day2.
+      clock = day2;
+      provider.setStatusFilter(CareStatusFilter.all);
+      expect(provider.filteredTasks.map((t) => t.id), [2]);
+    });
+
+    test('loadWeather ignores stale out-of-order response and concurrent completions preserve newer state', () async {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      const plantA = CarePlant(id: 1, name: 'Basil', speciesName: 'Ocimum', status: 'active');
+      const plantB = CarePlant(id: 2, name: 'Mint', speciesName: 'Mentha', status: 'active');
+      final taskA = CareTask(
+        id: 1,
+        plantId: 1,
+        plantName: 'Basil',
+        plantSpecies: 'Ocimum',
+        plantStatus: 'active',
+        title: 'Siram Basil',
+        actionType: CareActionTypes.watering,
+        dueDate: today,
+        repeatEvery: null,
+        repeatLabel: 'Does not repeat',
+        instructions: '',
+        status: 'Pending',
+        completedAt: null,
+        overdue: false,
+      );
+      final taskB = CareTask(
+        id: 2,
+        plantId: 2,
+        plantName: 'Mint',
+        plantSpecies: 'Mentha',
+        plantStatus: 'active',
+        title: 'Pangkas Mint',
+        actionType: CareActionTypes.pruning,
+        dueDate: today,
+        repeatEvery: null,
+        repeatLabel: 'Does not repeat',
+        instructions: '',
+        status: 'Pending',
+        completedAt: null,
+        overdue: false,
+      );
+
+      final repo = _RaceFakeRepository(
+        plants: [plantA, plantB],
+        tasks: [taskA, taskB],
+      );
+      final provider = PlantCareProvider(repo);
+      await provider.loadAll();
+
+      // Out-of-order weather responses: plant 1 completes AFTER plant 2.
+      final weather1 = Completer<CareWeather>();
+      final weather2 = Completer<CareWeather>();
+      repo.weatherCompleters[1] = weather1;
+      repo.weatherCompleters[2] = weather2;
+
+      final f1 = provider.setSelectedPlant(1);
+      final f2 = provider.setSelectedPlant(2);
+      weather2.complete(
+        const CareWeather(
+          plantId: 2,
+          plantName: 'Mint',
+          space: null,
+          state: 'ready',
+          demo: false,
+          days: [],
+        ),
+      );
+      await f2;
+      weather1.complete(
+        const CareWeather(
+          plantId: 1,
+          plantName: 'Basil',
+          space: null,
+          state: 'ready',
+          demo: false,
+          days: [],
+        ),
+      );
+      await f1;
+      expect(provider.weather?.plantId, 2);
+
+      // Concurrent task completions: first listTasks snapshot lacks task 2's completion.
+      repo.queueListCompleter();
+      final c1 = provider.completeTask(1);
+      await Future<void>.delayed(Duration.zero);
+      repo.queueListCompleter();
+      final c2 = provider.completeTask(2);
+      await Future<void>.delayed(Duration.zero);
+
+      // Complete second snapshot first (both done), then older snapshot (only 1 done).
+      repo.listCompleters[1].complete([
+        _copyWithStatus(taskA, 'Completed'),
+        _copyWithStatus(taskB, 'Completed'),
+      ]);
+      repo.listCompleters[0].complete([
+        _copyWithStatus(taskA, 'Completed'),
+        taskB,
+      ]);
+      await Future.wait([c1, c2]);
+
+      expect(
+        provider.tasks.every((t) => t.isCompleted),
+        isTrue,
+      );
+    });
+
+    test('recurring complete sets syncWarningMessage when server list fails retry and clears when resolved', () async {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      const plant = CarePlant(id: 1, name: 'Basil', speciesName: 'Ocimum', status: 'active');
+      final recurring = CareTask(
+        id: 1,
+        plantId: 1,
+        plantName: 'Basil',
+        plantSpecies: 'Ocimum',
+        plantStatus: 'active',
+        title: 'Siram rutin',
+        actionType: CareActionTypes.watering,
+        dueDate: today,
+        repeatEvery: 2,
+        repeatLabel: 'Every 2 days',
+        instructions: '',
+        status: 'Pending',
+        completedAt: null,
+        overdue: false,
+      );
+
+      final repo = FakeCareTaskRepository(plants: [plant], tasks: [recurring]);
+      final provider = PlantCareProvider(repo);
+      await provider.loadAll();
+
+      repo.failList = true;
+      final prevCalls = repo.listCalls;
+      final res = await provider.completeTask(1);
+      expect(res.nextId, isNotNull);
+      // 1 initial refresh attempt + 1 retry = 2 calls.
+      expect(repo.listCalls - prevCalls, 2);
+      expect(provider.syncWarningMessage, isNotNull);
+      expect(provider.tasks.first.isCompleted, isTrue);
+
+      repo.failList = false;
+      await provider.loadAll();
+      expect(provider.syncWarningMessage, isNull);
+      expect(provider.tasks.length, 2);
+    });
   });
+}
+
+CareTask _copyWithStatus(CareTask t, String status) {
+  return CareTask(
+    id: t.id,
+    plantId: t.plantId,
+    plantName: t.plantName,
+    plantSpecies: t.plantSpecies,
+    plantStatus: t.plantStatus,
+    title: t.title,
+    actionType: t.actionType,
+    dueDate: t.dueDate,
+    repeatEvery: t.repeatEvery,
+    repeatLabel: t.repeatLabel,
+    instructions: t.instructions,
+    status: status,
+    completedAt: status == 'Completed' ? DateTime(2026, 12, 9) : null,
+    overdue: false,
+  );
+}
+
+class _RaceFakeRepository extends FakeCareTaskRepository {
+  final Map<int, Completer<CareWeather>> weatherCompleters = {};
+  final List<Completer<List<CareTask>>> listCompleters = [];
+
+  _RaceFakeRepository({super.plants, super.tasks});
+
+  void queueListCompleter() {
+    listCompleters.add(Completer<List<CareTask>>());
+  }
+
+  @override
+  Future<CareWeather> getWeather(int plantId) {
+    final c = weatherCompleters.remove(plantId);
+    if (c != null) return c.future;
+    return super.getWeather(plantId);
+  }
+
+  @override
+  Future<List<CareTask>> listTasks() {
+    if (listCompleters.isNotEmpty && listCalls > 0) {
+      final index = listCalls - 1;
+      if (index < listCompleters.length) {
+        listCalls++;
+        return listCompleters[index].future;
+      }
+    }
+    return super.listTasks();
+  }
 }
