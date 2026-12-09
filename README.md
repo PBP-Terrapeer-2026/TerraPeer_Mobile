@@ -181,16 +181,40 @@ Tim memakai alat AI sebagai asisten, bukan pengganti pemahaman. Semua perubahan 
 
 ### Garden Setup — Jotham Seanvedi Takin Allo
 
-Garden Setup merupakan modul yang digunakan untuk mengelola profil ruang tanam (*Growing Space*) milik pengguna. Modul ini membantu pengguna mendefinisikan kondisi lingkungan tempat tanaman akan dibudidayakan agar dapat menjadi dasar bagi proses rekomendasi dan perencanaan tanaman.
+Garden Setup merupakan modul untuk mengelola profil ruang tanam (*Growing Space*) milik pengguna. Modul ini membantu pengguna mendefinisikan kondisi lingkungan tempat tanaman akan dibudidayakan sebagai dasar proses rekomendasi dan perencanaan tanaman.
 
-Informasi yang dikelola dalam modul Garden Setup meliputi:
-- **Jenis ruang:** menentukan tipe ruang tanam, seperti indoor atau outdoor.
-- **Lokasi:** menyimpan informasi lokasi ruang tanam.
-- **Durasi paparan cahaya:** mencatat lama paparan sinar matahari pada ruang tanam.
-- **Media tanam:** menentukan media yang digunakan untuk membudidayakan tanaman.
-- **Frekuensi perawatan:** mencatat frekuensi perawatan yang dibutuhkan pada ruang tanam.
+**Implemented Features:**
 
-Data Garden Setup dikelola melalui Django REST Framework dengan endpoint `/api/v1/spaces/`. Endpoint tersebut menyediakan operasi pengambilan, penambahan, pembaruan, dan penghapusan data dengan autentikasi pengguna. Data ruang tanam disimpan pada database situs web TerraPeer dan dapat diakses melalui aplikasi mobile.
+- **Growing Space Dashboard:** Menampilkan daftar dan ringkasan ruang tanam yang dimiliki pengguna.
+- **Environment Filtering:** Memfilter ruang tanam berdasarkan kategori Indoor dan Outdoor.
+- **Growing Space Management:** Mendukung operasi Create, Read, Update, dan Delete (CRUD).
+- **Location Search:** Mencari lokasi menggunakan Open-Meteo Geocoding melalui Django REST API.
+- **Environmental Configuration:** Mengelola jenis ruang, paparan cahaya, durasi sinar matahari, media tanam, akses hujan, kapasitas pot, dan frekuensi perawatan.
+- **Growing Space Detail:** Menampilkan informasi lengkap mengenai profil dan kondisi ruang tanam.
+- **User Feedback:** Menyediakan loading, empty, error, validation, dan success states.
+
+**API Integration:**
+
+Data Garden Setup dikelola melalui Django REST Framework dengan autentikasi token. Seluruh data disimpan pada database TerraPeer dan disinkronkan antara aplikasi web dan mobile.
+
+Endpoint yang digunakan:
+
+| Method | Endpoint | Fungsi |
+| --- | --- | --- |
+| GET | `/api/v1/spaces/` | Mengambil daftar ruang tanam |
+| POST | `/api/v1/spaces/` | Menambahkan ruang tanam |
+| GET | `/api/v1/spaces/{id}/` | Mengambil detail ruang |
+| PATCH | `/api/v1/spaces/{id}/` | Memperbarui ruang |
+| DELETE | `/api/v1/spaces/{id}/` | Menghapus ruang |
+| GET | `/api/v1/locations/search/?q=...` | Mencari lokasi |
+
+**Architecture:**
+
+Implementasi mobile menggunakan Clean Architecture dengan pemisahan Domain, Data, dan Presentation Layer. State management menggunakan Provider, navigasi menggunakan GoRouter, dan komunikasi API menggunakan shared ApiClient.
+
+**AI Usage Disclosure:**
+
+ChatGPT digunakan sebagai tempat untuk saya bertanya untuk bagaimana pengembang kode yang lebih baik, lebih menyesuaikan Figma UI, dan method serta sintaks tertentu. Seluruh implementasi ditinjau, disesuaikan, dan diuji secara manual oleh pengembang modul.
 
 ### Garden Planning — Ayyasi
 - Fitur Garden Planning dipakai untuk membuat rencana penanaman. Aplikasi akan memunculkan rekomendasi tanaman yang berbeda berdasarkan input tempat pengguna. Setelah mendapat input pengguna, server akan mencocokan cuaca tempat dari API weather forecasting yang akan diteruskan ke API perenual untuk memunculkan rekomendasi tanamannya. Setelah mendapat rekomendasi tanaman, user bisa memasukkan tanaman yang ada ke dalam keranjang bernama "garden plan".
