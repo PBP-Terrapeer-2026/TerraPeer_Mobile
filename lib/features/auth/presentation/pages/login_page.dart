@@ -42,15 +42,17 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _submitting = true);
     try {
       await context.read<AuthProvider>().login(
-            username: _usernameController.text,
-            password: _passwordController.text,
-          );
+        username: _usernameController.text,
+        password: _passwordController.text,
+      );
       // The router redirects to the requested page once logged in.
     } on ApiException catch (e) {
       if (!mounted) return;
-      setState(() => _errorMessage = e.isValidationError
-          ? 'Username atau password salah.'
-          : e.message);
+      setState(
+        () => _errorMessage = e.isValidationError
+            ? 'Username atau password salah.'
+            : e.message,
+      );
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -93,7 +95,9 @@ class _LoginPageState extends State<LoginPage> {
                       Text(
                         'Masuk dengan akun TerraPeer yang sama dengan situs web.',
                         textAlign: TextAlign.center,
-                        style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: AppColors.muted,
+                        ),
                       ),
                       const SizedBox(height: 28),
                       AnimatedSwitcher(
@@ -112,7 +116,9 @@ class _LoginPageState extends State<LoginPage> {
                           prefixIcon: Icon(Icons.person_outline),
                         ),
                         validator: (value) =>
-                            (value == null || value.trim().isEmpty) ? 'Username wajib diisi.' : null,
+                            (value == null || value.trim().isEmpty)
+                            ? 'Username wajib diisi.'
+                            : null,
                         onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
                       ),
                       const SizedBox(height: 16),
@@ -127,13 +133,22 @@ class _LoginPageState extends State<LoginPage> {
                           labelText: 'Password',
                           prefixIcon: const Icon(Icons.lock_outline),
                           suffixIcon: IconButton(
-                            tooltip: _obscurePassword ? 'Tampilkan password' : 'Sembunyikan password',
-                            icon: Icon(_obscurePassword ? Icons.visibility : Icons.visibility_off),
-                            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                            tooltip: _obscurePassword
+                                ? 'Tampilkan password'
+                                : 'Sembunyikan password',
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility
+                                  : Icons.visibility_off,
+                            ),
+                            onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
                           ),
                         ),
-                        validator: (value) =>
-                            (value == null || value.isEmpty) ? 'Password wajib diisi.' : null,
+                        validator: (value) => (value == null || value.isEmpty)
+                            ? 'Password wajib diisi.'
+                            : null,
                         onFieldSubmitted: (_) => _submit(),
                       ),
                       const SizedBox(height: 24),
@@ -143,7 +158,9 @@ class _LoginPageState extends State<LoginPage> {
                             ? const SizedBox(
                                 height: 20,
                                 width: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : const Text('Masuk'),
                       ),

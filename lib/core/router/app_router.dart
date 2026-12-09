@@ -2,8 +2,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
-import '../../features/my_plants/presentation/my_plants_routes.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../../features/garden_planning/presentation/pages/garden_plan_detail_page.dart';
+import '../../features/my_plants/presentation/my_plants_routes.dart';
 import '../widgets/app_shell.dart';
 import 'app_destinations.dart';
 import 'app_routes.dart';
@@ -19,8 +20,9 @@ export 'page_transitions.dart' show fadeTransitionPage;
 /// * The router listens to [auth], so logging in or out (or an expired token)
 ///   moves the user automatically.
 ///
-/// Module sub-pages (detail, form) are full-screen routes outside the shell,
-/// e.g. `myPlantsRoutes`, so they get their own app bar with a back button.
+/// Sub-pages either nest under their module's [GoRoute] (Garden Planning's
+/// plan detail) or are full-screen routes outside the shell with their own
+/// back button (My Plants' detail and form, see `myPlantsRoutes`).
 GoRouter createAppRouter(AuthProvider auth) {
   return GoRouter(
     initialLocation: AppRoutes.home,
@@ -33,23 +35,17 @@ GoRouter createAppRouter(AuthProvider auth) {
     routes: [
       GoRoute(
         path: AppRoutes.login,
-        pageBuilder: (context, state) => fadeTransitionPage(
-          state: state,
-          child: const LoginPage(),
-        ),
+        pageBuilder: (context, state) =>
+            fadeTransitionPage(state: state, child: const LoginPage()),
       ),
       GoRoute(
         path: AppRoutes.register,
-        pageBuilder: (context, state) => fadeTransitionPage(
-          state: state,
-          child: const RegisterPage(),
-        ),
+        pageBuilder: (context, state) =>
+            fadeTransitionPage(state: state, child: const RegisterPage()),
       ),
       ShellRoute(
-        builder: (context, state, child) => AppShell(
-          location: state.uri.path,
-          child: child,
-        ),
+        builder: (context, state, child) =>
+            AppShell(location: state.uri.path, child: child),
         routes: [
           for (final destination in allDestinations)
             GoRoute(
@@ -58,6 +54,19 @@ GoRouter createAppRouter(AuthProvider auth) {
                 state: state,
                 child: destination.builder(context),
               ),
+              routes: destination.path == AppRoutes.gardenPlanning
+                  ? [
+                      GoRoute(
+                        path: 'plans/:id',
+                        pageBuilder: (context, state) => fadeTransitionPage(
+                          state: state,
+                          child: GardenPlanDetailPage(
+                            planId: int.parse(state.pathParameters['id']!),
+                          ),
+                        ),
+                      ),
+                    ]
+                  : const [],
             ),
         ],
       ),
@@ -75,11 +84,15 @@ String? authRedirect({
 }) {
   if (status == AuthStatus.unknown) return null;
 
-  final isLoginPage = location == AppRoutes.login || location == AppRoutes.register;
+  final isLoginPage =
+      location == AppRoutes.login || location == AppRoutes.register;
   final isPublic = AppRoutes.publicRoutes.contains(location);
 
   if (status == AuthStatus.guest && !isPublic) {
-    return Uri(path: AppRoutes.login, queryParameters: {'from': fullUri.toString()}).toString();
+    return Uri(
+      path: AppRoutes.login,
+      queryParameters: {'from': fullUri.toString()},
+    ).toString();
   }
   if (status == AuthStatus.authenticated && isLoginPage) {
     final from = fullUri.queryParameters['from'];
@@ -90,3 +103,4 @@ String? authRedirect({
   }
   return null;
 }
+

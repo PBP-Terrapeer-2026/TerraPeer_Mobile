@@ -10,7 +10,10 @@ class AuthRemoteDataSource {
 
   const AuthRemoteDataSource(this._api);
 
-  Future<String> obtainToken({required String username, required String password}) async {
+  Future<String> obtainToken({
+    required String username,
+    required String password,
+  }) async {
     final json = await _api.post(
       '/auth/token/',
       body: {'username': username, 'password': password},
@@ -18,7 +21,9 @@ class AuthRemoteDataSource {
     );
     final token = json is Map<String, dynamic> ? json['token'] : null;
     if (token is! String || token.isEmpty) {
-      throw const ApiException(message: 'Respons login dari server tidak valid.');
+      throw const ApiException(
+        message: 'Respons login dari server tidak valid.',
+      );
     }
     return token;
   }

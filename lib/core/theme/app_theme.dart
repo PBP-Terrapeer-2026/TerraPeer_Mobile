@@ -26,7 +26,9 @@ class AppTheme {
     );
 
     final base = ThemeData(useMaterial3: true, colorScheme: scheme);
-    final textTheme = useGoogleFonts ? _textTheme(base.textTheme) : base.textTheme;
+    final textTheme = useGoogleFonts
+        ? _textTheme(base.textTheme)
+        : base.textTheme;
 
     return base.copyWith(
       scaffoldBackgroundColor: AppColors.paper,
@@ -56,7 +58,9 @@ class AppTheme {
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.onPrimary,
           minimumSize: const Size(64, 48),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -64,7 +68,9 @@ class AppTheme {
           foregroundColor: AppColors.primary,
           minimumSize: const Size(64, 48),
           side: const BorderSide(color: AppColors.lineStrong),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -104,8 +110,9 @@ class AppTheme {
     // material_ui package, whose TextTheme type differs from Flutter's.
     final bodyFamily = GoogleFonts.plusJakartaSans().fontFamily;
     final body = base.apply(fontFamily: bodyFamily);
-    TextStyle? serif(TextStyle? s) =>
-        s == null ? null : GoogleFonts.lora(textStyle: s, fontWeight: FontWeight.w600);
+    TextStyle? serif(TextStyle? s) => s == null
+        ? null
+        : GoogleFonts.lora(textStyle: s, fontWeight: FontWeight.w600);
     return body.copyWith(
       displayLarge: serif(body.displayLarge),
       displayMedium: serif(body.displayMedium),

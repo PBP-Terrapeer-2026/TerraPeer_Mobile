@@ -46,12 +46,24 @@ class ApiClient {
 
   /// [token] sends that token instead of the stored one, and a 401 then does
   /// not call [onUnauthorized] (used to revoke a session that already ended).
-  Future<dynamic> post(String path, {Object? body, bool authenticated = true, String? token}) =>
-      _send('POST', path, body: body, authenticated: authenticated, token: token);
+  Future<dynamic> post(
+    String path, {
+    Object? body,
+    bool authenticated = true,
+    String? token,
+  }) => _send(
+    'POST',
+    path,
+    body: body,
+    authenticated: authenticated,
+    token: token,
+  );
 
-  Future<dynamic> put(String path, {Object? body}) => _send('PUT', path, body: body);
+  Future<dynamic> put(String path, {Object? body}) =>
+      _send('PUT', path, body: body);
 
-  Future<dynamic> patch(String path, {Object? body}) => _send('PATCH', path, body: body);
+  Future<dynamic> patch(String path, {Object? body}) =>
+      _send('PATCH', path, body: body);
 
   Future<dynamic> delete(String path) => _send('DELETE', path);
 

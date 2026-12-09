@@ -22,8 +22,13 @@ const tabletSize = Size(1200, 900);
 /// A 1x1 PNG, served for every image request in widget tests.
 final onePixelPng = Uint8List.fromList(const [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 218, 99, 100, 248, 207, 80, 15, 0, 3, 134, 1, 128, 90, 52, 125, 107, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130]);
 
-/// Answers every request locally, so widget tests never touch the network.
-http.Client fakeHttpClient() => MockClient((request) async => http.Response.bytes(onePixelPng, 200));
+/// Answers every request locally, so widget tests never touch the network:
+/// photos get a 1x1 PNG and every API call an empty JSON list.
+http.Client fakeHttpClient() => MockClient(
+  (request) async => request.url.path.endsWith('/image/')
+      ? http.Response.bytes(onePixelPng, 200)
+      : http.Response('[]', 200),
+);
 
 /// In-memory auth backend: accepts only farel / rahasia123.
 class FakeAuthRepository implements AuthRepository {
@@ -37,7 +42,10 @@ class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({this.stored});
 
   @override
-  Future<Session> login({required String username, required String password}) async {
+  Future<Session> login({
+    required String username,
+    required String password,
+  }) async {
     loginCalls++;
     if (username != validUsername || password != validPassword) {
       throw const ApiException(
@@ -89,22 +97,31 @@ Future<AuthProvider> pumpTerraPeer(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
-  final repo = repository ??
+  final repo =
+      repository ??
       FakeAuthRepository(
         stored: loggedIn
-            ? const Session(username: FakeAuthRepository.validUsername, token: 'test-token')
+            ? const Session(
+                username: FakeAuthRepository.validUsername,
+                token: 'test-token',
+              )
             : null,
       );
   final auth = AuthProvider(repo);
   await auth.restore();
 
-  await tester.pumpWidget(TerraPeerApp(
-    apiClient: ApiClient(tokenStorage: InMemoryTokenStorage(), httpClient: fakeHttpClient()),
-    auth: auth,
-    useGoogleFonts: false,
-    myPlantsRepository: myPlants ?? FakeMyPlantsRepository(),
-    photoPicker: photoPicker ?? FakePhotoPicker(),
-  ));
+  await tester.pumpWidget(
+    TerraPeerApp(
+      apiClient: ApiClient(
+        tokenStorage: InMemoryTokenStorage(),
+        httpClient: fakeHttpClient(),
+      ),
+      auth: auth,
+      useGoogleFonts: false,
+      myPlantsRepository: myPlants ?? FakeMyPlantsRepository(),
+      photoPicker: photoPicker ?? FakePhotoPicker(),
+    ),
+  );
   await tester.pumpAndSettle();
   return auth;
 }

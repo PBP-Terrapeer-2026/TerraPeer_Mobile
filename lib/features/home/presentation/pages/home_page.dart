@@ -16,8 +16,8 @@ class HomePage extends StatelessWidget {
         final columns = constraints.maxWidth >= 900
             ? 3
             : constraints.maxWidth >= 560
-                ? 2
-                : 1;
+            ? 2
+            : 1;
 
         return CustomScrollView(
           slivers: [
@@ -27,11 +27,16 @@ class HomePage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Selamat datang di TerraPeer', style: textTheme.headlineSmall),
+                    Text(
+                      'Selamat datang di TerraPeer',
+                      style: textTheme.headlineSmall,
+                    ),
                     const SizedBox(height: 6),
                     Text(
                       'Rencanakan, tanam, dan rawat kebunmu dari satu tempat.',
-                      style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: AppColors.muted,
+                      ),
                     ),
                   ],
                 ),
@@ -39,9 +44,7 @@ class HomePage extends StatelessWidget {
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              sliver: SliverToBoxAdapter(
-                child: _ModuleGrid(columns: columns),
-              ),
+              sliver: SliverToBoxAdapter(child: _ModuleGrid(columns: columns)),
             ),
           ],
         );
@@ -62,13 +65,17 @@ class _ModuleGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cardWidth = (constraints.maxWidth - spacing * (columns - 1)) / columns;
+        final cardWidth =
+            (constraints.maxWidth - spacing * (columns - 1)) / columns;
         return Wrap(
           spacing: spacing,
           runSpacing: spacing,
           children: [
             for (final d in moduleDestinations)
-              SizedBox(width: cardWidth, child: _ModuleCard(destination: d)),
+              SizedBox(
+                width: cardWidth,
+                child: _ModuleCard(destination: d),
+              ),
           ],
         );
       },
@@ -106,14 +113,18 @@ class _ModuleCard extends StatelessWidget {
                   children: [
                     Text(
                       destination.label,
-                      style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       destination.description,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: AppColors.muted,
+                      ),
                     ),
                   ],
                 ),

@@ -35,7 +35,7 @@ Alur penggunaan:
 | Garden Setup | Jotham Seanvedi Takin Allo | Mengelola profil ruang tanam: jenis ruangan, lokasi, durasi cahaya, media tanam, frekuensi perawatan. | `/api/v1/spaces/` |
 | Garden Planning | Ayyasi | Rekomendasi tanaman berdasarkan ruang tanam serta pengelolaan garden plan, tanaman, dan pot. | `/api/v1/plans/` |
 | My Plants | Muhammad Farel Ammar | Mengelola tanaman yang sudah ditanam beserta tahap pertumbuhan (Growing, Flowering, Fruiting, Harvesting, Finished) dan statusnya. | `/api/v1/my-plants/` |
-| Plant Care | Nashri Khalid | Mengelola tugas perawatan (menyiram, memangkas, nutrisi, panen) dengan informasi cuaca. | `/api/v1/care-tasks/` |
+| Plant Care | Nashri Khalid | Mengelola tugas perawatan (penyiraman, pemupukan, pemangkasan, inspeksi, ganti pot) dengan kalender mingguan, pengulangan otomatis, dan prakiraan cuaca. | `/api/v1/care-tasks/` |
 | Garden Journal | Adinda Pika Fauziah | Mencatat perkembangan tanaman (pertumbuhan, pembungaan, panen, masalah) dalam bentuk timeline. | `/api/v1/journal-entries/` |
 
 Semua endpoint modul mendukung `GET` (list & detail), `POST`, `PUT`/`PATCH`, dan `DELETE`, serta mewajibkan autentikasi. Token didapat dari `POST /api/v1/auth/token/` (body: `username`, `password`).
@@ -211,24 +211,42 @@ Informasi yang dikelola dalam modul Garden Setup meliputi:
 Data Garden Setup dikelola melalui Django REST Framework dengan endpoint `/api/v1/spaces/`. Endpoint tersebut menyediakan operasi pengambilan, penambahan, pembaruan, dan penghapusan data dengan autentikasi pengguna. Data ruang tanam disimpan pada database situs web TerraPeer dan dapat diakses melalui aplikasi mobile.
 
 ### Garden Planning — Ayyasi
-- Fitur Garden Planning dipakai untuk membuat rencana penanaman. Aplikasi akan memunculkan rekomendasi tanaman yang berbeda berdasarkan input tempat pengguna. Setelah mendapat input pengguna, server akan mencocokan cuaca tempat dari API weather forecasting yang akan diteruskan ke API perenual untuk memunculkan rekomendasi tanamannya. Setelah mendapat rekomendasi tanaman, user bisa memasukkan tanaman yang ada ke dalam keranjang bernama "garden plan".
+Garden Planning merupakan modul yang digunakan untuk menyusun rencana penanaman (planting plan) milik pengguna. Modul ini membantu pengguna memperoleh rekomendasi tanaman yang sesuai dengan kondisi lingkungan tempat budidaya serta menyimpannya ke dalam daftar rencana tanam pribadi.
 
-TODO
+Alur kerja dan komponen utama yang dikelola dalam modul Garden Planning meliputi:
+
+- Input lokasi: menerima input lokasi atau tempat penanaman dari pengguna sebagai dasar pencarian.
+
+- Sinkronisasi cuaca (Weather Forecasting API): mencocokkan lokasi pengguna dengan data prakiraan cuaca terkini dari API weather forecasting pada sisi server.
+
+- Rekomendasi tanaman (Perenual API): meneruskan parameter kondisi cuaca tersebut ke API Perenual untuk memunculkan daftar rekomendasi tanaman yang sesuai.
+
+- Keranjang rencana (Garden Plan): pengguna memilih dan memasukkan tanaman hasil rekomendasi ke dalam keranjang bernama Garden Plan.
+
+- Data Garden Planning dikelola melalui Django REST Framework dengan endpoint /api/v1/garden_planning/. Endpoint tersebut menyediakan operasi pengambilan data rekomendasi serta pengelolaan daftar item pada Garden Plan dengan autentikasi pengguna. Data rencana penanaman disimpan pada database situs web TerraPeer dan dapat diakses melalui aplikasi mobile.
 
 ### Plant Care — Nashri Khalid
 
-Plant Care membantu pengguna merencanakan dan mencatat perawatan tanaman aktif miliknya, seperti menyiram, memangkas, atau memeriksa kondisi daun. Setiap tugas terhubung ke satu tanaman sehingga pengguna dapat melihat pekerjaan yang perlu dilakukan dan riwayat perawatannya.
+Plant Care membantu pengguna merencanakan dan mencatat perawatan tanaman aktif miliknya (Penyiraman, Pemupukan, Pemangkasan, Inspeksi, dan Ganti Pot) lengkap dengan saran penyesuaian jadwal berbasis prakiraan cuaca harian. Setiap tugas terhubung ke satu tanaman sehingga pengguna dapat melihat pekerjaan yang perlu dilakukan, riwayat perawatannya, serta menyesuaikan jadwal dengan cepat—seperti menunda penyiraman, pemupukan, atau pemangkasan ke besok saat peluang hujan tinggi (≥50%) maupun merawat di pagi/sore hari saat suhu terik (≥32°C).
 
 Cakupan modul Plant Care meliputi:
 
-- **Daftar dan detail tugas.** Setiap tugas memuat judul, jenis tindakan, tanggal pelaksanaan, status (`Pending` atau `Completed`), serta instruksi opsional. Tugas yang masih tertunda diurutkan dari jadwal paling awal dan diberi tanda `Overdue` jika tanggalnya sudah lewat.
-- **Pembuatan dan perubahan jadwal.** Pengguna dapat membuat tugas sekali jalan atau berulang setiap beberapa hari, misalnya menyiram setiap tiga hari. Jadwal, instruksi, dan interval tugas yang masih tertunda dapat diubah. Interval minimal satu hari.
-- **Penyelesaian dan pengulangan.** Saat tugas ditandai selesai, sistem mencatat waktu penyelesaiannya. Untuk tugas berulang pada tanaman yang masih aktif, sistem membuat satu tugas berikutnya sesuai interval.
+- **Daftar, kalender mingguan, dan detail tugas.** Setiap tugas memuat judul, jenis tindakan, tanggal pelaksanaan, status (`Pending` atau `Completed`), serta instruksi opsional. Tugas yang masih tertunda diurutkan dari jadwal paling awal dan diberi tanda `Terlambat` jika tanggalnya sudah lewat. Strip kalender 7 hari memudahkan melihat dan menyaring jadwal harian.
+- **Pembuatan dan perubahan jadwal.** Pengguna dapat membuat tugas sekali jalan atau berulang (`Sekali`, `Harian`, `Tiap N hari`, atau `Mingguan`) hanya untuk tanaman aktif. Jadwal, instruksi, dan interval tugas yang masih tertunda dapat diubah (interval minimal 1 hari); tugas yang sudah selesai tidak dapat diedit.
+- **Penyelesaian, pengulangan, dan tunda cepat (*snooze*).** Saat tugas ditandai selesai, sistem mencatat waktu penyelesaiannya (`completed_at`). Untuk tugas berulang pada tanaman aktif, sistem otomatis membuat satu tugas berikutnya sesuai interval, serta mendukung aksi `Urungkan` (dengan perlindungan konflik `409` jika penerusnya sudah diubah). Pengguna juga dapat menunda cepat (*long-press snooze*) tugas tertunda ke besok disertai aksi `Urungkan`.
 - **Penghapusan.** Menghapus tugas berulang yang masih tertunda menghentikan rangkaiannya dan mempertahankan riwayat tugas selesai. Menghapus satu catatan yang sudah selesai hanya menghapus catatan tersebut.
-- **Filter per tanaman.** Pengguna dapat menggabungkan filter waktu (semua tanggal, hari ini, atau mendatang) dengan status tugas untuk melihat pekerjaan yang relevan.
-- **Prakiraan cuaca.** Data Open-Meteo memberikan konteks perawatan berdasarkan lokasi dan zona waktu kebun, termasuk suhu minimum dan maksimum, peluang hujan, serta perkiraan curah hujan harian.
+- **Pencarian dan filter fleksibel.** Pengguna dapat melihat tugas lintas semua tanaman maupun per satu tanaman, lalu menggabungkan pencarian *live* (*debounced*), filter waktu (`Semua tanggal`, `Hari ini`, `Mendatang`), jenis tindakan, dan status (`Belum`, `Selesai`, `Semua`).
+- **Prakiraan cuaca dan konteks hujan.** Data Open-Meteo menampilkan prakiraan 4 hari (suhu min/maks, peluang hujan, dan curah hujan harian) berdasarkan lokasi dan zona waktu `GrowingSpace` tanaman dalam banner bergradasi sesuai kondisi cuaca, serta menampilkan petunjuk hujan pada tugas penyiraman saat peluang hujan ≥ 50%.
 
-Data tugas tersimpan di database Django TerraPeer. Endpoint Django REST Framework `/api/v1/care-tasks/` menyediakan operasi baca, tambah, ubah, dan hapus dengan akses terbatas pada tugas milik pengguna yang sudah login. Halaman Flutter menggunakan API client bersama untuk mengambil daftar tugas dan menampilkan judul, tanggal, serta statusnya.
+Data tugas tersimpan di database Django TerraPeer. Endpoint DRF `/api/v1/care-tasks/` (beserta `/complete/`, `/undo/`, `/weather/`, dan `/space/`) menyediakan operasi CRUD lengkap dengan akses terbatas pada data milik pengguna yang sudah login. Halaman Flutter dibangun dengan Clean Architecture (`domain`/`data`/`presentation`) dan memakai `ApiClient`, `AppTheme`, serta widget state bersama.
+
+- **Alat AI:** Antigravity dan CodeRabbit (AI PR Review di GitHub).
+- **Penggunaan:** memandu dan membantu menyusun endpoint DRF tambahan (`weather`, `space`, filter query, anotasi OpenAPI), implementasi Clean Architecture Flutter, widget interaktif & animasi, serta unit/widget test.
+- **Strategi prompt:** menyertakan rancangan Figma tim, spesifikasi Final Term, dan rubrik BRP secara eksplisit; membatasi perubahan ketat pada folder `plant_care` agar bebas konflik
+- **Keterbatasan yang ditemukan dan perbaikan manual:**
+  - `DropdownButtonFormField` pada form sempat memicu overflow horizontal di widget test hingga diperbaiki dengan `isExpanded: true`, dan `scrollUntilVisible` diarahkan ke `Scrollable.first` karena strip kalender horizontal.
+  - CodeRabbit pada PR Django menemukan ketidakkonsistenan timezone UTC vs `Asia/Jakarta` pada filter lintas tanaman (`?overdue=1` dan `?time=today|upcoming`), yang kemudian diperbaiki menggunakan tanggal lokal tiap tanaman (`plant_today`) beserta regression test.
+  
 
 ### Garden Journal — Adinda Pika Fauziah
 

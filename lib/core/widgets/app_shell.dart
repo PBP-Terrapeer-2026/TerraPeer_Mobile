@@ -51,7 +51,9 @@ class AppShell extends StatelessWidget {
               selectedIndex: selected,
               onDestinationSelected: goTo,
               extended: extended,
-              labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+              labelType: extended
+                  ? NavigationRailLabelType.none
+                  : NavigationRailLabelType.all,
               destinations: [
                 for (final d in allDestinations)
                   NavigationRailDestination(
@@ -95,12 +97,16 @@ class _AppDrawer extends StatelessWidget {
             children: [
               Text(
                 'TerraPeer',
-                style: textTheme.headlineMedium?.copyWith(color: AppColors.onPrimary),
+                style: textTheme.headlineMedium?.copyWith(
+                  color: AppColors.onPrimary,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
                 'Asisten berkebun pribadimu',
-                style: textTheme.bodyMedium?.copyWith(color: AppColors.onPrimary),
+                style: textTheme.bodyMedium?.copyWith(
+                  color: AppColors.onPrimary,
+                ),
               ),
             ],
           ),

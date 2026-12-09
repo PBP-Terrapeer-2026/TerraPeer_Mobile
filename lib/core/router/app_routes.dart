@@ -6,6 +6,7 @@ class AppRoutes {
   static const home = '/';
   static const gardenSetup = '/garden-setup';
   static const gardenPlanning = '/garden-planning';
+  static String gardenPlanDetail(int id) => '$gardenPlanning/plans/$id';
   static const myPlants = '/my-plants';
   static const plantCare = '/plant-care';
   static const gardenJournal = '/garden-journal';

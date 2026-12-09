@@ -30,8 +30,14 @@ class AuthProvider extends ChangeNotifier {
 
   /// Throws ApiException when the credentials are rejected; the login page
   /// shows the message.
-  Future<void> login({required String username, required String password}) async {
-    _session = await _repository.login(username: username.trim(), password: password);
+  Future<void> login({
+    required String username,
+    required String password,
+  }) async {
+    _session = await _repository.login(
+      username: username.trim(),
+      password: password,
+    );
     _status = AuthStatus.authenticated;
     notifyListeners();
   }
