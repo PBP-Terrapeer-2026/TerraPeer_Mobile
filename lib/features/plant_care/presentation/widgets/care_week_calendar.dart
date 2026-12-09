@@ -25,11 +25,15 @@ class CareWeekCalendarStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final monday = today
-        .subtract(Duration(days: today.weekday - 1))
-        .add(Duration(days: weekOffset * 7));
+    // Aritmetika kalender (bukan Duration 24 jam) agar akurat di zona waktu dengan DST.
+    final monday = DateTime(
+      today.year,
+      today.month,
+      today.day - (today.weekday - 1) + (weekOffset * 7),
+    );
     final days = [
-      for (var i = 0; i < 7; i++) monday.add(Duration(days: i)),
+      for (var i = 0; i < 7; i++)
+        DateTime(monday.year, monday.month, monday.day + i),
     ];
 
     const shortDays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];

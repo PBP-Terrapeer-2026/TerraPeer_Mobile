@@ -249,6 +249,8 @@ class _PlantCareViewState extends State<_PlantCareView> {
     }
 
     final weatherPlant = provider.weatherTargetPlant;
+    final inlineAlert = provider.errorMessage ?? provider.syncWarningMessage;
+    final colors = Theme.of(context).colorScheme;
     final showFilterPanel = _showFilters ||
         provider.searchQuery.isNotEmpty ||
         provider.timeFilter != CareTimeFilter.all ||
@@ -282,6 +284,46 @@ class _PlantCareViewState extends State<_PlantCareView> {
                         setState(() => _showFilters = !_showFilters),
                   ),
                   const SizedBox(height: 14),
+                  // Tampilkan error pull-to-refresh atau sinkronisasi tanpa menghapus daftar tugas yang sudah dimuat.
+                  if (inlineAlert != null) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.error.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: colors.error.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.warning_amber_rounded,
+                            size: 18,
+                            color: colors.error,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              inlineAlert,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: colors.error),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: provider.loadAll,
+                            child: const Text('Muat ulang'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   CareWeekCalendarStrip(
                     weekOffset: _weekOffset,
                     selectedDate: provider.selectedDate,
@@ -298,6 +340,8 @@ class _PlantCareViewState extends State<_PlantCareView> {
                       spaces: provider.spaces,
                       selectedDate: provider.selectedDate,
                       affectedTaskCount: provider.weatherAffectedTaskCount,
+                      snoozeTaskCount: provider.weatherSnoozeTaskCount,
+                      heatTaskCount: provider.weatherHeatTaskCount,
                       isLoading: provider.isLoadingWeather,
                       errorMessage: provider.weatherError,
                       unavailableOnServer: provider.weatherUnavailableOnServer,

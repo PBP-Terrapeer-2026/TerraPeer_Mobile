@@ -11,6 +11,8 @@ class CareWeatherCard extends StatelessWidget {
   final List<CareSpace> spaces;
   final DateTime? selectedDate;
   final int affectedTaskCount;
+  final int? snoozeTaskCount;
+  final int? heatTaskCount;
   final bool isLoading;
   final String? errorMessage;
   final bool unavailableOnServer;
@@ -24,6 +26,8 @@ class CareWeatherCard extends StatelessWidget {
     required this.spaces,
     this.selectedDate,
     this.affectedTaskCount = 0,
+    this.snoozeTaskCount,
+    this.heatTaskCount,
     required this.isLoading,
     required this.errorMessage,
     required this.unavailableOnServer,
@@ -145,6 +149,8 @@ class CareWeatherCard extends StatelessWidget {
     final CareWeatherDay? day = _matchingDay(weather!.days);
     final bool rainy = (day?.rain ?? 0) >= 50;
     final bool hot = !rainy && (day?.high ?? 0) >= 32;
+    final int snoozeCount = snoozeTaskCount ?? affectedTaskCount;
+    final int heatCount = heatTaskCount ?? affectedTaskCount;
     final palette = _WeatherPalette.from(day, DateTime.now());
     final String summaryText = day == null
         ? '${space.name} (${space.locationLabel}) · Ketuk untuk detail.'
@@ -153,12 +159,12 @@ class CareWeatherCard extends StatelessWidget {
             : '${day.label} · ${day.low ?? '-'}°–${day.high ?? '-'}°C · ${space.name} · Hujan ${day.rain ?? 0}%');
     // Pill sorotan kondisi cuaca di dalam banner agar fitur penyesuaian jadwal langsung terlihat pengguna.
     final String? highlightText = rainy
-        ? (affectedTaskCount > 0
-            ? 'Saran cuaca · $affectedTaskCount tugas disarankan ditunda'
+        ? (snoozeCount > 0
+            ? 'Saran cuaca · $snoozeCount tugas disarankan ditunda'
             : 'Saran: Penyiraman luar mungkin belum perlu')
         : (hot
-            ? (affectedTaskCount > 0
-                ? 'Saran panas · $affectedTaskCount tugas sebaiknya pagi/sore'
+            ? (heatCount > 0
+                ? 'Saran panas · $heatCount tugas sebaiknya pagi/sore'
                 : 'Saran: Suhu terik ${day!.high}°C, siram pagi/sore')
             : null);
 
@@ -265,6 +271,8 @@ class CareWeatherCard extends StatelessWidget {
           return d;
         }
       }
+      // Jangan tampilkan prakiraan hari lain bila tanggal terpilih di luar jendela data cuaca.
+      return null;
     }
     return days.first;
   }
@@ -345,41 +353,56 @@ class CareWeatherCard extends StatelessWidget {
   Future<void> _openSpacePicker(BuildContext context, int? currentSpaceId) async {
     final chosen = await showModalBottomSheet<int?>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
       builder: (sheetContext) {
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Lokasi Cuaca untuk ${plant.name}',
-                  style: Theme.of(sheetContext).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                if (currentSpaceId != null)
-                  ListTile(
-                    leading: const Icon(Icons.location_off_outlined),
-                    title: const Text('Kosongkan lokasi'),
-                    onTap: () => Navigator.pop(sheetContext, -1),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.65,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Lokasi Cuaca untuk ${plant.name}',
+                    style: Theme.of(sheetContext).textTheme.titleMedium,
                   ),
-                for (final s in spaces)
-                  ListTile(
-                    leading: Icon(
-                      s.id == currentSpaceId
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_off,
-                      color: s.id == currentSpaceId
-                          ? Theme.of(sheetContext).colorScheme.primary
-                          : null,
+                  const SizedBox(height: 8),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (currentSpaceId != null)
+                            ListTile(
+                              leading: const Icon(Icons.location_off_outlined),
+                              title: const Text('Kosongkan lokasi'),
+                              onTap: () => Navigator.pop(sheetContext, -1),
+                            ),
+                          for (final s in spaces)
+                            ListTile(
+                              leading: Icon(
+                                s.id == currentSpaceId
+                                    ? Icons.radio_button_checked
+                                    : Icons.radio_button_off,
+                                color: s.id == currentSpaceId
+                                    ? Theme.of(sheetContext).colorScheme.primary
+                                    : null,
+                              ),
+                              title: Text(s.name),
+                              subtitle: Text(s.locationLabel),
+                              onTap: () => Navigator.pop(sheetContext, s.id),
+                            ),
+                        ],
+                      ),
                     ),
-                    title: Text(s.name),
-                    subtitle: Text(s.locationLabel),
-                    onTap: () => Navigator.pop(sheetContext, s.id),
                   ),
-              ],
+                ],
+              ),
             ),
           ),
         );
