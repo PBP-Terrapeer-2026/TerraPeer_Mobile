@@ -20,14 +20,25 @@ void main() {
     for (final d in moduleDestinations) {
       await tester.tap(find.byTooltip('Open navigation menu'));
       await tester.pumpAndSettle();
-      await tester.tap(find.descendant(
-        of: find.byType(NavigationDrawer),
-        matching: find.text(d.label),
-      ));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationDrawer),
+          matching: find.text(d.label),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(AppBar, d.label), findsOneWidget);
-      expect(find.text('Halaman ${d.label} sedang dikembangkan.'), findsOneWidget);
+      if (d.label == 'Garden Setup') {
+        expect(find.text('Atur tempat kamu menanam'), findsOneWidget);
+
+        expect(find.text('Belum ada ruang tanam.'), findsOneWidget);
+      } else {
+        expect(
+          find.text('Halaman ${d.label} sedang dikembangkan.'),
+          findsOneWidget,
+        );
+      }
     }
   });
 
@@ -46,12 +57,17 @@ void main() {
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byTooltip('Open navigation menu'), findsNothing);
 
-    await tester.tap(find.descendant(
-      of: find.byType(NavigationRail),
-      matching: find.text('Plant Care'),
-    ));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.text('Plant Care'),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.text('Halaman Plant Care sedang dikembangkan.'), findsOneWidget);
+    expect(
+      find.text('Halaman Plant Care sedang dikembangkan.'),
+      findsOneWidget,
+    );
   });
 }

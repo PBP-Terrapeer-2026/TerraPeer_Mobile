@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../../features/garden_setup/presentation/pages/growing_space_form_page.dart';
+import '../../features/garden_setup/presentation/pages/growing_space_detail_page.dart';
 import '../widgets/app_shell.dart';
 import 'app_destinations.dart';
 import 'app_routes.dart';
@@ -18,7 +20,10 @@ import 'app_routes.dart';
 /// To add a sub-page for a module (e.g. a detail page), add a child route
 /// under that module's [GoRoute] using `routes: [...]`.
 GoRouter createAppRouter(AuthProvider auth) {
+  final rootNavigatorKey = GlobalKey<NavigatorState>();
+
   return GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.home,
     refreshListenable: auth,
     redirect: (context, state) => authRedirect(
@@ -29,16 +34,12 @@ GoRouter createAppRouter(AuthProvider auth) {
     routes: [
       GoRoute(
         path: AppRoutes.login,
-        pageBuilder: (context, state) => fadeTransitionPage(
-          state: state,
-          child: const LoginPage(),
-        ),
+        pageBuilder: (context, state) =>
+            fadeTransitionPage(state: state, child: const LoginPage()),
       ),
       ShellRoute(
-        builder: (context, state, child) => AppShell(
-          location: state.uri.path,
-          child: child,
-        ),
+        builder: (context, state, child) =>
+            AppShell(location: state.uri.path, child: child),
         routes: [
           for (final destination in allDestinations)
             GoRoute(
@@ -47,6 +48,34 @@ GoRouter createAppRouter(AuthProvider auth) {
                 state: state,
                 child: destination.builder(context),
               ),
+              routes: [
+                if (destination.path == AppRoutes.gardenSetup) ...[
+                  GoRoute(
+                    path: 'new',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => const GrowingSpaceFormPage(),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => GrowingSpaceDetailPage(
+                      spaceId:
+                          int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'edit',
+                        parentNavigatorKey: rootNavigatorKey,
+                        builder: (context, state) => GrowingSpaceFormPage(
+                          spaceId:
+                              int.tryParse(state.pathParameters['id'] ?? '') ??
+                              0,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
             ),
         ],
       ),
@@ -66,7 +95,10 @@ String? authRedirect({
   final isPublic = AppRoutes.publicRoutes.contains(location);
 
   if (status == AuthStatus.guest && !isPublic) {
-    return Uri(path: AppRoutes.login, queryParameters: {'from': fullUri.toString()}).toString();
+    return Uri(
+      path: AppRoutes.login,
+      queryParameters: {'from': fullUri.toString()},
+    ).toString();
   }
   if (status == AuthStatus.authenticated && isLoginPage) {
     final from = fullUri.queryParameters['from'];
@@ -89,7 +121,10 @@ CustomTransitionPage<void> fadeTransitionPage({
     transitionDuration: const Duration(milliseconds: 250),
     reverseTransitionDuration: const Duration(milliseconds: 200),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+      );
       return FadeTransition(
         opacity: curved,
         child: SlideTransition(
