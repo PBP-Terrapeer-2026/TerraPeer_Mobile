@@ -11,7 +11,7 @@ Aplikasi mobile **TerraPeer** berbasis Flutter, dibuat untuk Proyek Akhir Semest
 
 | Nama | NPM | GitHub |
 | --- | --- | --- |
-| Jotham Seanvedi Takin Allo | 2506584161 | [`seanve1`](https://github.com/seanve1) |
+| Jotham Seanvedi Takin Allo | 2506584161 | [`seanve1`](https://github.com/seanve1), [`pizzdew`](https://github.com/pizzdew) |
 | Ayyasi | 2506550482 | [`Asepgunawan112`](https://github.com/Asepgunawan112) |
 | Muhammad Farel Ammar | 2506585731 | [`marlioboro`](https://github.com/marlioboro) |
 | Nashri Khalid | 2506657131 | [`nashrikhalid`](https://github.com/nashrikhalid) |
